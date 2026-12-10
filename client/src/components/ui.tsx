@@ -117,7 +117,6 @@ export function Portrait({ src, className = '' }: { src: string | null; classNam
       {src ? <img src={src} alt={t.name} className="absolute inset-0 w-full h-full object-cover" /> : (
         <div className="absolute inset-0 flex flex-col items-center justify-center" role="img" aria-label={t.name}>
           <ArchMotif />
-          <span className="relative fade font-display text-6xl md:text-7xl tracking-[.08em] text-bronze/80 select-none" style={{ animationDelay: '3.6s' }} dir="ltr">ME</span>
         </div>
       )}
     </div>
