@@ -35,21 +35,21 @@ export default function Home() {
     <div className="fade">
       {/* HERO */}
       <section className="relative overflow-hidden grid-lines border-b border-sand/60">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-16 pt-10 pb-14 sm:pt-14 md:py-20 lg:py-24 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-16 pt-3 pb-10 sm:pt-14 md:py-20 lg:py-24 grid lg:grid-cols-12 gap-5 sm:gap-10 lg:gap-12 items-center">
           <div className="lg:col-span-7 relative z-10 order-2 lg:order-1 text-center lg:text-start">
-            <p className="text-bronze text-xs sm:text-sm tracking-[.18em] uppercase font-ui">{t.tag}</p>
-            <h1 className="h-display text-[2.75rem] sm:text-6xl lg:text-7xl leading-[1.05] mt-5">{t.name}</h1>
-            <p lang={ar ? 'en' : 'ar'} className={`mt-2 text-xl sm:text-2xl text-sage ${ar ? 'en' : 'font-ar'}`}>{ar ? 'Mohamed Elsawy' : 'محمد الصاوي'}</p>
-            <p className="mt-6 md:mt-8 max-w-xl mx-auto lg:mx-0 text-base sm:text-lg leading-relaxed text-charcoal/80">
+            <p className="text-bronze text-[11px] sm:text-sm tracking-[.14em] sm:tracking-[.18em] uppercase font-ui">{t.tag}</p>
+            <h1 className="h-display text-[2.35rem] sm:text-6xl lg:text-7xl leading-[1.05] mt-3 sm:mt-5">{t.name}</h1>
+            <p lang={ar ? 'en' : 'ar'} className={`mt-1 sm:mt-2 text-lg sm:text-2xl text-sage ${ar ? 'en' : 'font-ar'}`}>{ar ? 'Mohamed Elsawy' : 'محمد الصاوي'}</p>
+            <p className="mt-4 md:mt-8 max-w-xl mx-auto lg:mx-0 text-[15px] leading-[1.6] sm:text-lg sm:leading-relaxed text-charcoal/80">
               {tr(profile.heroIntro)}
             </p>
-            <div className="mt-8 md:mt-10 grid grid-cols-1 sm:flex sm:justify-center lg:justify-start gap-3">
-              <Btn to="/academy">{t.explore}</Btn>
-              <Btn to="/consultations" variant="outline">{t.book}</Btn>
+            <div className="mt-6 md:mt-10 grid grid-cols-2 sm:flex sm:justify-center lg:justify-start gap-3">
+              <Btn to="/academy" className="max-sm:!px-3">{t.explore}</Btn>
+              <Btn to="/consultations" variant="outline" className="max-sm:!px-3">{t.book}</Btn>
             </div>
           </div>
           <div className="lg:col-span-5 relative order-1 lg:order-2 flex justify-center">
-            <div className="relative w-[58%] max-w-[220px] sm:max-w-[250px] lg:w-[78%] lg:max-w-[380px] my-4 lg:my-0">
+            <div className="relative aspect-[3/4] h-[clamp(110px,calc(100svh-500px),220px)] sm:h-auto sm:w-[210px] md:w-[220px] lg:w-[78%] lg:max-w-[380px] my-2 sm:my-4 lg:my-0">
               <Geo spin className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[150%] max-w-none text-bronze/35 pointer-events-none" />
               <Portrait src={profile.portraitUrl} className="relative" />
             </div>
