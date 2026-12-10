@@ -25,9 +25,9 @@ function Header() {
   return (
     <>
     <header className="sticky top-0 z-40 bg-ivory/95 backdrop-blur border-b border-sand/60">
-      <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 h-20 flex items-center justify-between gap-4">
         <Link to="/" className="flex items-center gap-2.5 shrink-0" aria-label={`${t.name} — SAWI Academy`}>
-          <img src="https://res.cloudinary.com/dksecydgj/image/upload/f_auto,q_auto/elsawy/brand/logo-mark.png" alt="" width="50" height="40" className="h-11 sm:h-12 w-auto" />
+          <img src="https://res.cloudinary.com/dksecydgj/image/upload/f_auto,q_auto,w_240/elsawy/brand/logo-mark.png" alt="" width="74" height="64" className="h-14 sm:h-16 w-auto" />
           <span className="h-display text-lg sm:text-xl whitespace-nowrap">{t.name}</span>
         </Link>
         <nav className="hidden xl:flex items-center gap-6 text-[13px]" aria-label={ar ? 'القائمة الرئيسية' : 'Main'}>
@@ -55,7 +55,7 @@ function Header() {
 
       {/* Rendered outside <header>: its backdrop-filter would otherwise trap this fixed panel */}
       {open && (
-        <div id="mnav" className="xl:hidden fixed inset-x-0 top-16 bottom-0 z-30 bg-ivory overflow-y-auto fade">
+        <div id="mnav" className="xl:hidden fixed inset-x-0 top-20 bottom-0 z-30 bg-ivory overflow-y-auto fade">
           <Geo className="absolute -bottom-24 -end-24 w-80 text-bronze/15 pointer-events-none" />
           <nav className="relative px-5 sm:px-8 py-6 max-w-2xl" aria-label={ar ? 'القائمة' : 'Menu'}>
             <ul className="divide-y divide-sand/70 border-y border-sand/70">

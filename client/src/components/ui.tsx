@@ -116,7 +116,7 @@ export const Bullets = ({ items }: { items: string[] }) => (
 
 /** `tight` = less space above, for detail pages that start with a back link. */
 export const Section = ({ children, className = '', id, tight = false }: { children: ReactNode; className?: string; id?: string; tight?: boolean }) => (
-  <section id={id} className={`px-5 sm:px-8 lg:px-16 ${tight ? 'pt-6 md:pt-10' : 'pt-14 md:pt-20 lg:pt-24'} pb-14 md:pb-20 lg:pb-24 scroll-mt-16 ${className}`}>
+  <section id={id} className={`px-5 sm:px-8 lg:px-16 ${tight ? 'pt-6 md:pt-10' : 'pt-14 md:pt-20 lg:pt-24'} pb-14 md:pb-20 lg:pb-24 scroll-mt-20 ${className}`}>
     <div className="max-w-6xl mx-auto">{children}</div>
   </section>
 );
