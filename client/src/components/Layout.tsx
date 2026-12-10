@@ -1,0 +1,146 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link, useRouter } from '../lib/router';
+import { NAV, pad, useLang } from '../lib/i18n';
+import { useSettings } from '../lib/settings';
+import { useInstallPrompt } from '../lib/pwa';
+import { Btn, Geo, LangToggle } from './ui';
+
+const isActive = (navPath: string, path: string) =>
+  navPath === '/' ? path === '/' : path === navPath || path.startsWith(navPath + '/') ||
+  (navPath === '/academy' && path.startsWith('/courses/'));
+
+function Header() {
+  const { lang, t, ar } = useLang();
+  const { loc } = useRouter();
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => setOpen(false), [loc.path, lang]);
+  useEffect(() => {
+    document.body.style.overflow = open ? 'hidden' : '';
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    if (open) addEventListener('keydown', onKey);
+    return () => { document.body.style.overflow = ''; removeEventListener('keydown', onKey); };
+  }, [open]);
+
+  return (
+    <>
+    <header className="sticky top-0 z-40 bg-ivory/95 backdrop-blur border-b border-sand/60">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
+        <Link to="/" className="flex items-center gap-2.5 shrink-0" aria-label={`${t.name} — SAWI Academy`}>
+          <img src="https://res.cloudinary.com/dksecydgj/image/upload/f_auto,q_auto/elsawy/brand/logo-mark.png" alt="" width="50" height="40" className="h-11 sm:h-12 w-auto" />
+          <span className="h-display text-lg sm:text-xl whitespace-nowrap">{t.name}</span>
+        </Link>
+        <nav className="hidden xl:flex items-center gap-6 text-[13px]" aria-label={ar ? 'القائمة الرئيسية' : 'Main'}>
+          {NAV.slice(1).map(([p, a, e]) => {
+            const active = isActive(p, loc.path);
+            return (
+              <Link key={p} to={p} aria-current={active ? 'page' : undefined}
+                className={`py-1 border-b transition-colors whitespace-nowrap ${active ? 'border-crimson text-charcoal' : 'border-transparent hover:text-bronze'}`}>
+                {ar ? a : e}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="flex items-center gap-1">
+          <LangToggle />
+          <button className="xl:hidden inline-flex items-center justify-center w-11 h-11 -me-2" onClick={() => setOpen(!open)}
+            aria-expanded={open} aria-controls="mnav" aria-label={ar ? (open ? 'إغلاق القائمة' : 'فتح القائمة') : (open ? 'Close menu' : 'Open menu')}>
+            <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.4" aria-hidden="true">
+              {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 8h16M4 16h16" />}
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+      {/* Rendered outside <header>: its backdrop-filter would otherwise trap this fixed panel */}
+      {open && (
+        <div id="mnav" className="xl:hidden fixed inset-x-0 top-16 bottom-0 z-30 bg-ivory overflow-y-auto fade">
+          <Geo className="absolute -bottom-24 -end-24 w-80 text-bronze/15 pointer-events-none" />
+          <nav className="relative px-5 sm:px-8 py-6 max-w-2xl" aria-label={ar ? 'القائمة' : 'Menu'}>
+            <ul className="divide-y divide-sand/70 border-y border-sand/70">
+              {NAV.map(([p, a, e], i) => {
+                const active = isActive(p, loc.path);
+                return (
+                  <li key={p}>
+                    <Link to={p} aria-current={active ? 'page' : undefined}
+                      className={`flex items-center gap-4 py-4 text-lg ${active ? 'text-bronze' : 'hover:text-bronze'}`}>
+                      <span className="text-crimson/80 text-xs w-6 tabular-nums">{pad(i + 1, lang)}</span>{ar ? a : e}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="mt-8 grid sm:grid-cols-2 gap-3">
+              <Btn to="/academy">{t.explore}</Btn>
+              <Btn to="/consultations" variant="outline">{t.book}</Btn>
+            </div>
+          </nav>
+        </div>
+      )}
+    </>
+  );
+}
+
+function Footer() {
+  const { t, ar, tr } = useLang();
+  const c = useSettings().settings.contact;
+  const { canInstall, install } = useInstallPrompt();
+  const contacts = [
+    c.email && { v: c.email, href: `mailto:${c.email}` },
+    c.phone && { v: c.phone, href: `tel:${c.phone.replace(/\s/g, '')}` },
+    c.whatsapp && { v: `WhatsApp · ${c.whatsapp}`, href: `https://wa.me/${c.whatsapp.replace(/\D/g, '')}` },
+  ].filter((x): x is { v: string; href: string } => !!x);
+  return (
+    <footer className="bg-charcoal text-ivory/80 px-5 sm:px-8 lg:px-16 pt-10 pb-6 relative overflow-hidden">
+      <Geo className="absolute -bottom-32 -end-32 w-72 text-bronze/15 pointer-events-none" />
+      <div className="max-w-6xl mx-auto relative grid gap-8 md:grid-cols-[auto_1fr] lg:grid-cols-[auto_1fr_auto] md:gap-x-12 items-start">
+        <Link to="/" className="flex items-center gap-3 w-fit" aria-label={`${t.name} — SAWI Academy`}>
+          <span className="bg-ivory p-1.5 shrink-0"><img src="https://res.cloudinary.com/dksecydgj/image/upload/f_auto,q_auto/elsawy/brand/logo-mark.png" alt="" width="60" height="48" loading="lazy" className="h-12 w-auto" /></span>
+          <span>
+            <span className="block h-display text-xl text-ivory leading-tight">{t.name}</span>
+            <span className="block text-xs text-sand/90 mt-0.5">SAWI Academy</span>
+          </span>
+        </Link>
+        <nav aria-label={ar ? 'روابط التذييل' : 'Footer'}>
+          <ul className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-0.5 text-sm">
+            {NAV.slice(1).map(([p, a, e]) => <li key={p}><Link className="inline-block py-1.5 hover:text-sand" to={p}>{ar ? a : e}</Link></li>)}
+          </ul>
+        </nav>
+        <div className="text-sm space-y-1.5 md:col-span-2 lg:col-span-1">
+          {contacts.map((x) => <a key={x.v} href={x.href} dir="ltr" className="block w-fit hover:text-sand">{x.v}</a>)}
+          {c.location && <p>{tr(c.location)}</p>}
+          {c.social.length > 0 && (
+            <div className="flex flex-wrap gap-x-4 gap-y-1">{c.social.map((s) => <a key={s.url} href={s.url} target="_blank" rel="noreferrer" className="hover:text-sand">{s.label}</a>)}</div>
+          )}
+          <Link to="/contact" className="inline-flex items-center gap-2 text-sand hover:text-ivory">
+            {ar ? 'راسلنا' : 'Send a message'} <span aria-hidden="true">{ar ? '←' : '→'}</span>
+          </Link>
+        </div>
+      </div>
+      <div className="max-w-6xl mx-auto mt-8 pt-5 border-t border-ivory/10 relative flex flex-wrap items-center justify-between gap-3 text-xs text-ivory/50">
+        <p>© {new Date().getFullYear()} {t.name} · {t.tag}</p>
+        {canInstall && (
+          <button onClick={install} className="inline-flex items-center gap-2 px-3 min-h-9 border border-ivory/25 text-ivory/80 hover:border-sand hover:text-sand">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14" /></svg>
+            {ar ? 'تثبيت التطبيق' : 'Install app'}
+          </button>
+        )}
+      </div>
+    </footer>
+  );
+}
+
+export function Layout({ children }: { children: ReactNode }) {
+  const { ar } = useLang();
+  return (
+    <>
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:start-2 bg-charcoal text-ivory px-3 py-2 z-50">
+        {ar ? 'تخطَّ إلى المحتوى' : 'Skip to content'}
+      </a>
+      <Header />
+      <main id="main" tabIndex={-1} className="outline-none">{children}</main>
+      <Footer />
+    </>
+  );
+}

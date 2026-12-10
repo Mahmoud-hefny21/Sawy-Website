@@ -1,0 +1,24 @@
+{
+  "name": "محمد الصاوي — SAWI Academy",
+  "short_name": "SAWI",
+  "description": "Mohamed Elsawy — Architecture, Research, Conscious Design & Education",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F6F2E9",
+  "theme_color": "#F6F2E9",
+  "categories": ["education"],
+  "icons": [
+    { "src": "https://res.cloudinary.com/dksecydgj/image/upload/elsawy/brand/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "https://res.cloudinary.com/dksecydgj/image/upload/elsawy/brand/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "https://res.cloudinary.com/dksecydgj/image/upload/elsawy/brand/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "المقررات", "url": "/academy", "icons": [{ "src": "https://res.cloudinary.com/dksecydgj/image/upload/elsawy/brand/icon-192.png", "sizes": "192x192" }] },
+    { "name": "الاستشارات", "url": "/consultations", "icons": [{ "src": "https://res.cloudinary.com/dksecydgj/image/upload/elsawy/brand/icon-192.png", "sizes": "192x192" }] },
+    { "name": "تواصل", "url": "/contact", "icons": [{ "src": "https://res.cloudinary.com/dksecydgj/image/upload/elsawy/brand/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

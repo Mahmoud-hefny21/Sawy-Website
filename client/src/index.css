@@ -1,0 +1,38 @@
+@import "tailwindcss";
+
+/* Design system — Direction B: Contemporary Geometric & Philosophical */
+@theme {
+  --color-ivory: #F6F2E9;
+  --color-charcoal: #242321;
+  --color-bronze: #A77C46;
+  --color-bronzedk: #7E5C31;
+  --color-sand: #D4BC91;
+  --color-sage: #64716C;
+  --color-crimson: #A8070F;   /* SAWI logo red — use sparingly */
+
+  --font-display: "Cormorant Garamond", serif;
+  --font-ui: "Inter", sans-serif;
+  --font-ar: "IBM Plex Sans Arabic", sans-serif;
+}
+
+html { scroll-behavior: smooth; }
+body { background: var(--color-ivory); color: var(--color-charcoal); }
+[dir="rtl"] body { font-family: var(--font-ar); }
+[dir="ltr"] body { font-family: var(--font-ui); }
+
+.h-display { font-family: var(--font-display); }
+[dir="rtl"] .h-display { font-family: var(--font-ar); font-weight: 500; }
+.en { font-family: var(--font-display); font-style: italic; }
+
+.fade { animation: fade .6s ease both; }
+@keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.spin-slow { animation: spin 120s linear infinite; transform-origin: center; transform-box: fill-box; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .fade, .spin-slow { animation: none; } html { scroll-behavior: auto; } }
+
+.grid-lines {
+  background-image: linear-gradient(to right, rgb(167 124 70 / .09) 1px, transparent 1px);
+  background-size: calc(100% / 12) 100%;
+}
+.ph { background: repeating-linear-gradient(135deg, #ece5d6 0 10px, #e6ddca 10px 20px); }
+:focus-visible { outline: 2px solid var(--color-bronze); outline-offset: 3px; }
