@@ -15,7 +15,10 @@
   --font-ar: "IBM Plex Sans Arabic", sans-serif;
 }
 
-html { scroll-behavior: smooth; }
+/* Fits every screen by itself: base size grows gently on large monitors (16px → 18px), and nothing can push the page sideways */
+html { scroll-behavior: smooth; overflow-x: clip; font-size: clamp(16px, 13.5px + .2vw, 18px); }
+/* iPhones zoom into fields with text under 16px; keep them at 16px on touch screens */
+@media (pointer: coarse) { input, select, textarea { font-size: 16px; } }
 body { background: var(--color-ivory); color: var(--color-charcoal); }
 [dir="rtl"] body { font-family: var(--font-ar); }
 [dir="ltr"] body { font-family: var(--font-ui); }
