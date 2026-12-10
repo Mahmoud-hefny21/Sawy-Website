@@ -26,8 +26,8 @@ function Header() {
     <>
     <header className="sticky top-0 z-40 bg-ivory/95 backdrop-blur border-b border-sand/60">
       <div className="max-w-7xl mx-auto px-4 sm:px-8 h-20 flex items-center justify-between gap-4">
-        <Link to="/" className="flex items-center gap-2.5 shrink-0" aria-label={`${t.name} — SAWI Academy`}>
-          <img src="https://res.cloudinary.com/dksecydgj/image/upload/f_auto,q_auto,w_240/elsawy/brand/logo-mark.png" alt="" width="74" height="64" className="h-14 sm:h-16 w-auto" />
+        <Link to="/" className="flex items-center gap-3 shrink-0" aria-label={`${t.name} — SAWI Academy`}>
+          <img src="https://res.cloudinary.com/dksecydgj/image/upload/f_auto,q_auto,w_240/elsawy/brand/logo-mark.png" alt="" width="60" height="52" className="h-12 sm:h-[52px] w-auto shrink-0 object-contain" />
           <span className="h-display text-lg sm:text-xl whitespace-nowrap">{t.name}</span>
         </Link>
         <nav className="hidden xl:flex items-center gap-6 text-[13px]" aria-label={ar ? 'القائمة الرئيسية' : 'Main'}>
