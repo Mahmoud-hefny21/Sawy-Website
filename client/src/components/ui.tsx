@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Link } from '../lib/router';
 import { pad, useLang } from '../lib/i18n';
 import type { AsyncState } from '../lib/api';
@@ -74,6 +74,41 @@ export function PH({ src, alt = '', ratio = 'aspect-[4/3]', className = '' }: { 
   );
 }
 
+/** Placeholder inside the portrait arch: an architectural drawing that sketches itself, then slowly breathes. */
+function ArchMotif() {
+  const c = [150, 200] as const;
+  const petals = [0, 60, 120, 180, 240, 300].map((a) => [c[0] + 55 * Math.cos((a * Math.PI) / 180), c[1] + 55 * Math.sin((a * Math.PI) / 180)]);
+  const d = (s: number) => ({ '--d': `${s}s` }) as CSSProperties;
+  return (
+    <svg viewBox="0 0 300 400" className="absolute inset-0 w-full h-full text-bronze" aria-hidden="true" fill="none" stroke="currentColor" strokeLinecap="round">
+      {/* 1. construction lines */}
+      <g strokeWidth=".5" opacity=".45">
+        <line className="draw" style={d(0)} pathLength={1} x1="150" y1="20" x2="150" y2="395" />
+        <line className="draw" style={d(.2)} pathLength={1} x1="20" y1="200" x2="280" y2="200" />
+        <line className="draw" style={d(.4)} pathLength={1} x1="30" y1="310" x2="270" y2="310" />
+      </g>
+      {/* 2. compass circle and rosette, turning slowly once drawn */}
+      <g className="spin-rev" strokeWidth=".7" opacity=".55">
+        <circle className="draw" style={d(.6)} pathLength={1} cx={c[0]} cy={c[1]} r="110" />
+        <circle className="draw" style={d(.9)} pathLength={1} cx={c[0]} cy={c[1]} r="55" />
+        {petals.map(([x, y], i) => <circle key={i} className="draw" style={d(1.1 + i * .15)} pathLength={1} cx={x} cy={y} r="55" strokeWidth=".5" />)}
+      </g>
+      {/* 3. two squares: the 8-point star */}
+      <g strokeWidth=".6" opacity=".5">
+        <rect className="draw" style={d(2)} pathLength={1} x="72.2" y="122.2" width="155.6" height="155.6" />
+        <rect className="draw" style={d(2.2)} pathLength={1} x="72.2" y="122.2" width="155.6" height="155.6" transform="rotate(45 150 200)" />
+      </g>
+      {/* 4. inner arch with columns, echoing the frame */}
+      <g strokeWidth=".9" opacity=".7">
+        <path className="draw" style={d(2.6)} pathLength={1} d="M70 395 V200 A80 80 0 0 1 230 200 V395" />
+        <path className="draw" style={d(3)} pathLength={1} d="M88 395 V205 M212 395 V205 M70 200 H88 M212 200 H230" />
+      </g>
+      {/* 5. the centre point, in the logo red */}
+      <circle className="pulse" style={{ animationDelay: '3.4s, 3.4s' }} cx={c[0]} cy={c[1]} r="2.6" fill="var(--color-crimson)" stroke="none" />
+    </svg>
+  );
+}
+
 /** Portrait in an arch. Until a photo is uploaded in the dashboard it shows an architectural monogram. */
 export function Portrait({ src, className = '' }: { src: string | null; className?: string }) {
   const { t } = useLang();
@@ -81,8 +116,8 @@ export function Portrait({ src, className = '' }: { src: string | null; classNam
     <div className={`relative aspect-[3/4] rounded-t-full overflow-hidden border border-bronze/50 bg-sand/25 ${className}`}>
       {src ? <img src={src} alt={t.name} className="absolute inset-0 w-full h-full object-cover" /> : (
         <div className="absolute inset-0 flex flex-col items-center justify-center" role="img" aria-label={t.name}>
-          <Geo className="absolute w-[85%] text-bronze/30" />
-          <span className="relative font-display text-6xl md:text-7xl tracking-[.08em] text-bronze/80 select-none" dir="ltr">ME</span>
+          <ArchMotif />
+          <span className="relative fade font-display text-6xl md:text-7xl tracking-[.08em] text-bronze/80 select-none" style={{ animationDelay: '3.6s' }} dir="ltr">ME</span>
         </div>
       )}
     </div>
