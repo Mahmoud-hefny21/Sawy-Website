@@ -12,7 +12,7 @@ const TYPES: Array<{ type: ResearchType; ar: string; en: string; col2: [string, 
   { type: 'collaboration', ar: 'التعاونات البحثية', en: 'Collaborations', col2: ['المجال', 'Field'], col3: ['الفترة', 'Period'] },
 ];
 
-const blank = (type: ResearchType): AdminResearch => ({ id: 0, type, status: type === 'supervision' ? 'ongoing' : null, title: emptyI18n(), col2: null, col3: null, url: null, sort: 0, published: true });
+const blank = (type: ResearchType): AdminResearch => ({ id: 0, type, status: type === 'supervision' ? 'ongoing' : null, title: emptyI18n(), col2: null, col3: null, url: null, authors: null, summary: null, sort: 0, published: true });
 
 function Editor({ item, onSaved, onCancel }: { item: AdminResearch; onSaved: () => void; onCancel: () => void }) {
   const L = useL();
@@ -38,8 +38,15 @@ function Editor({ item, onSaved, onCancel }: { item: AdminResearch; onSaved: () 
           <I18nInput label={L(t.col2[0], t.col2[1])} value={d.col2} onChange={(v) => setD({ ...d, col2: v })} />
           <I18nInput label={L(t.col3[0], t.col3[1])} value={d.col3} onChange={(v) => setD({ ...d, col3: v })} />
         </div>
-        <div className="grid sm:grid-cols-[1fr_200px] gap-4">
+        {d.type === 'publication' && (
+          <>
+            <I18nInput label={L('المؤلفون', 'Authors')} value={d.authors} onChange={(v) => setD({ ...d, authors: v })} />
+            <I18nInput label={L('ملخص البحث', 'Abstract')} multiline rows={8} value={d.summary} onChange={(v) => setD({ ...d, summary: v })} hint={L('الملخص فقط، وليس نص البحث الكامل. اترك سطرًا فارغًا بين الفقرات.', 'The abstract only, not the full paper. Leave a blank line between paragraphs.')} />
+          </>
+        )}
+        <div className="grid sm:grid-cols-[1fr_120px_200px] gap-4">
           <TextInput label={L('رابط (اختياري)', 'Link (optional)')} dir="ltr" value={d.url} onChange={(v) => setD({ ...d, url: v || null })} placeholder="https://doi.org/…" error={errs.includes('url') ? L('رابط غير صالح', 'Invalid link') : undefined} />
+          <TextInput label={L('الترتيب', 'Order')} type="number" value={d.sort} onChange={(v) => setD({ ...d, sort: Number(v) || 0 })} />
           {d.type === 'supervision' && <Select label={L('الحالة', 'Status')} value={d.status ?? 'ongoing'} onChange={(v) => setD({ ...d, status: v })} options={[['ongoing', L('جارية', 'Ongoing')], ['completed', L('مكتملة', 'Completed')]]} />}
         </div>
         <div className="flex flex-wrap items-center gap-4 justify-between">
@@ -59,7 +66,7 @@ export default function Research() {
   const { lang, ar } = useLang();
   const toast = useToast();
   const confirm = useConfirm();
-  const [tab, setTab] = useState<ResearchType>('teaching');
+  const [tab, setTab] = useState<ResearchType>('publication');
   const [editing, setEditing] = useState<AdminResearch | null>(null);
   const list = useLoad(() => adminApi.research.list());
   if (list.loading && !list.data) return <Loading />;

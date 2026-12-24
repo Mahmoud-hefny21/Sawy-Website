@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Consultation, Course, EventItem, InquiryInput, Product, ResearchItem, Settings } from './types';
+import type { BookingInput, Consultation, Course, EventItem, GalleryItem, InquiryInput, Product, ResearchItem, Settings } from './types';
 
 const BASE = import.meta.env.VITE_API_URL ?? '/api';
 
@@ -30,9 +30,11 @@ export const api = {
   products: () => request<Product[]>('/products'),
   product: (slug: string) => request<Product>(`/products/${encodeURIComponent(slug)}`),
   research: () => request<ResearchItem[]>('/research'),
+  gallery: () => request<GalleryItem[]>('/gallery'),
   settings: () => request<Partial<Settings>>('/settings'),
   createInquiry: (data: InquiryInput) =>
     request<{ id: string; receivedAt: string }>('/inquiries', { method: 'POST', body: JSON.stringify(data) }),
+  createBooking: (data: BookingInput) => request<{ id: string }>('/inquiries/bookings', { method: 'POST', body: JSON.stringify(data) }),
 };
 
 export type AsyncState<T> = { data: T | undefined; loading: boolean; error: ApiError | undefined; reload: () => void };

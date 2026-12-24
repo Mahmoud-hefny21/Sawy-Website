@@ -1,74 +1,78 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api, useApi } from '../lib/api';
-import { pad, useLang } from '../lib/i18n';
+import { num, useLang } from '../lib/i18n';
+import { useRouter } from '../lib/router';
+import { useSettings } from '../lib/settings';
 import type { ResearchItem, ResearchType } from '../lib/types';
-import { ComingSoon, Heading, Section, Tag } from '../components/ui';
+import { Async, Heading, Prose, Section, Tag } from '../components/ui';
 
-const SECTIONS: Array<{ type: ResearchType; ar: string; en: string; cols: { ar: string[]; en: string[] } }> = [
-  { type: 'teaching', ar: 'التدريس الجامعي', en: 'University Teaching', cols: { ar: ['المقرر', 'الجامعة', 'المرحلة'], en: ['Course', 'University', 'Level'] } },
-  { type: 'supervision', ar: 'الإشراف على الرسائل العلمية', en: 'Thesis Supervision', cols: { ar: ['العنوان', 'الدرجة', 'الحالة'], en: ['Title', 'Degree', 'Status'] } },
-  { type: 'publication', ar: 'الأبحاث المنشورة والمؤتمرات', en: 'Published Research & Conferences', cols: { ar: ['العنوان', 'جهة النشر', 'السنة'], en: ['Title', 'Venue', 'Year'] } },
-  { type: 'experiment', ar: 'التجارب العلمية الجارية', en: 'Ongoing Scientific Experiments', cols: { ar: ['التجربة', 'المنهجية', 'المرحلة'], en: ['Experiment', 'Methodology', 'Stage'] } },
-  { type: 'collaboration', ar: 'التعاونات البحثية', en: 'Research Collaborations', cols: { ar: ['الشريك', 'المجال', 'الفترة'], en: ['Partner', 'Field', 'Period'] } },
+const SECTIONS: Array<[type: ResearchType, ar: string, en: string]> = [
+  ['publication', 'الأبحاث المنشورة', 'Published research'],
+  ['supervision', 'الإشراف على الرسائل', 'Thesis supervision'],
+  ['teaching', 'التدريس الجامعي', 'University teaching'],
+  ['experiment', 'التجارب الجارية', 'Ongoing experiments'],
+  ['collaboration', 'التعاون والتحكيم', 'Collaboration and refereeing'],
 ];
 
-export default function Academic() {
-  const { lang, t, ar, tr } = useLang();
-  const [tab, setTab] = useState(0);
-  const research = useApi(() => api.research());
-  const s = SECTIONS[tab];
-  const rows = research.data?.filter((r) => r.type === s.type) ?? [];
+function Item({ r, open }: { r: ResearchItem; open: boolean }) {
+  const { lang, ar, tr } = useLang();
+  const other = ar ? r.title.en : r.title.ar;
+  return (
+    <li id={`r${r.id}`} className="py-6 border-b border-sand/70 grid sm:grid-cols-[6.5rem_1fr] gap-x-6 gap-y-1 scroll-mt-24">
+      <span className="text-sm text-bronzedk tabular-nums sm:pt-1">{r.col3 && num(tr(r.col3), lang)}</span>
+      <div className="max-w-[70ch]">
+        <h3 className="text-lg leading-snug">{tr(r.title)}</h3>
+        {r.type === 'publication' && other !== tr(r.title) && <p lang={ar ? 'en' : 'ar'} dir={ar ? 'ltr' : 'rtl'} className="mt-1 text-sm text-sage leading-relaxed" style={{ textAlign: ar ? 'right' : 'left' }}>{other}</p>}
+        {r.authors && <p className="mt-2 text-sm text-charcoal/75">{tr(r.authors)}</p>}
+        {r.col2 && <p className="mt-1 text-sm text-charcoal/75">{tr(r.col2)}</p>}
+        {r.type === 'supervision' && r.status === 'ongoing' && <p className="mt-2"><Tag tone="sage">{ar ? 'جارية' : 'Ongoing'}</Tag></p>}
+        {r.summary && (
+          <details open={open} className="mt-3 group">
+            <summary className="cursor-pointer w-fit py-1.5 text-sm text-bronzedk marker:text-bronze">{ar ? 'ملخص البحث' : 'Abstract'}</summary>
+            <Prose text={tr(r.summary)} className="mt-2 text-[15px] text-charcoal/85" />
+          </details>
+        )}
+        {r.url && <a href={r.url} target="_blank" rel="noreferrer" className="inline-block mt-2 py-1 text-sm text-bronzedk border-b border-bronze/50 hover:border-bronzedk">{ar ? 'صفحة البحث لدى الناشر' : 'Publisher’s page'}</a>}
+      </div>
+    </li>
+  );
+}
 
-  const third = (r: ResearchItem) => s.type === 'supervision' && r.status
-    ? (r.status === 'completed' ? (ar ? 'مكتملة' : 'Completed') : (ar ? 'جارية' : 'Ongoing')) : tr(r.col3);
-  const title = (r: ResearchItem) => r.url
-    ? <a href={r.url} className="text-bronze border-b border-bronze/40" target="_blank" rel="noreferrer">{tr(r.title)}</a> : tr(r.title);
+export default function Academic() {
+  const { lang, ar, tr } = useLang();
+  const { loc } = useRouter();
+  const { home } = useSettings().settings;
+  const [tab, setTab] = useState<ResearchType | null>(null);
+  const research = useApi(() => api.research());
+
+  useEffect(() => { if (loc.hash && research.data) document.getElementById(loc.hash)?.scrollIntoView(); }, [loc.hash, research.data]);
 
   return (
     <div className="fade"><Section>
-      <Heading as="h1" ar="الأكاديمية والبحث" en="Academic & Research" />
-      {/* Tabs scroll sideways on small screens instead of wrapping into a tall block */}
-      <div className="-mx-5 sm:mx-0 px-5 sm:px-0 overflow-x-auto mb-10 border-b border-sand" role="tablist" aria-label={ar ? 'أقسام البحث' : 'Research sections'}>
-        <div className="flex gap-1 w-max">
-          {SECTIONS.map((x, i) => (
-            <button key={x.type} role="tab" id={`tab-${x.type}`} aria-selected={tab === i} aria-controls="research-panel" onClick={() => setTab(i)}
-              className={`px-4 min-h-12 text-sm whitespace-nowrap -mb-px border-b-2 transition-colors ${tab === i ? 'border-bronze text-bronze' : 'border-transparent hover:text-bronze'}`}>
-              <span className="tabular-nums text-xs opacity-70">{pad(i + 1, lang)}</span> {ar ? x.ar : x.en}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div id="research-panel" role="tabpanel" aria-labelledby={`tab-${s.type}`} className="fade" key={s.type}>
-        <Heading n={tab + 1} ar={s.ar} en={s.en} />
-        {s.type === 'supervision' && rows.length > 0 && <div className="flex gap-2 mb-6"><Tag>{ar ? 'مكتملة' : 'Completed'}</Tag><Tag tone="sage">{ar ? 'جارية' : 'Ongoing'}</Tag></div>}
-        {research.loading ? <div className="h-32 bg-sand/15 animate-pulse" role="status"><span className="sr-only">{t.loading}</span></div>
-          : research.error ? <p className="text-sm text-bronze">{t.loadError}</p>
-          : rows.length === 0 ? <ComingSoon>{ar ? 'تُنشر بيانات هذا القسم قريبًا.' : 'Entries for this section will be published soon.'}</ComingSoon>
-          : (
-            <>
-              {/* Phones: stacked cards */}
-              <ul className="md:hidden space-y-3">
-                {rows.map((r) => (
-                  <li key={r.id} className="border border-sand/80 p-4">
-                    <p className="font-medium leading-snug">{title(r)}</p>
-                    <p className="mt-2 text-sm text-sage">{[tr(r.col2), third(r)].filter(Boolean).join(' · ')}</p>
-                  </li>
+      <Heading as="h1" ar="الأبحاث والعمل الأكاديمي" en="Research & Academic Work" />
+      <p className="-mt-2 mb-10 text-lg leading-relaxed text-charcoal/80 max-w-[62ch]">{tr(home.researchIntro)}</p>
+      <Async state={research}>{(all) => {
+        const tabs = SECTIONS.filter(([type]) => all.some((r) => r.type === type));
+        const active = tab ?? tabs[0]?.[0];
+        return (
+          <>
+            {/* Tabs scroll sideways on small screens instead of wrapping into a tall block */}
+            <div className="-mx-5 sm:mx-0 px-5 sm:px-0 overflow-x-auto border-b border-sand" role="tablist" aria-label={ar ? 'أقسام العمل الأكاديمي' : 'Academic work sections'}>
+              <div className="flex gap-1 w-max">
+                {tabs.map(([type, a, e]) => (
+                  <button key={type} role="tab" id={`tab-${type}`} aria-selected={active === type} aria-controls="research-panel" onClick={() => setTab(type)}
+                    className={`px-4 min-h-12 whitespace-nowrap border-b-2 transition-colors ${active === type ? 'border-bronze text-bronzedk' : 'border-transparent hover:text-bronzedk'}`}>
+                    {ar ? a : e} <span className="text-sm text-sage tabular-nums">{num(all.filter((r) => r.type === type).length, lang)}</span>
+                  </button>
                 ))}
-              </ul>
-              {/* Tablet and up: table */}
-              <table className="hidden md:table w-full text-sm">
-                <thead><tr className="text-sage border-b border-charcoal/30">{s.cols[lang].map((h) => <th key={h} className="text-start font-normal py-3 pe-4">{h}</th>)}</tr></thead>
-                <tbody>
-                  {rows.map((r) => (
-                    <tr key={r.id} className="border-b border-sand/70">
-                      <td className="py-4 pe-4">{title(r)}</td><td className="py-4 pe-4">{tr(r.col2)}</td><td className="py-4 pe-4">{third(r)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </>
-          )}
-      </div>
+              </div>
+            </div>
+            <ul id="research-panel" role="tabpanel" aria-labelledby={`tab-${active}`}>
+              {all.filter((r) => r.type === active).map((r) => <Item key={r.id} r={r} open={loc.hash === `r${r.id}`} />)}
+            </ul>
+          </>
+        );
+      }}</Async>
     </Section></div>
   );
 }

@@ -13,7 +13,7 @@ const COURSE_COLS = `slug, program, semester, code, level, title, overview, syll
   image_url AS "imageUrl", file_url AS "fileUrl", price_usd::float8 AS "priceUsd", hours, non_medical AS "nonMedical"`;
 
 content.get('/courses', async (req: Request, res: Response) => {
-  const program = oneOf(req.query.program, ['wisdom-code', 'biogeometry'] as const);
+  const program = oneOf(req.query.program, ['wisdom-code', 'biogeometry', 'noor-maknoon'] as const);
   const { rows } = await pool.query(
     `SELECT ${COURSE_COLS} FROM courses WHERE published AND ($1::text IS NULL OR program = $1)
      ORDER BY program DESC, semester NULLS FIRST, sort`,
@@ -56,7 +56,7 @@ content.get('/events/:slug', async (req, res) => {
   rows[0] ? res.json(rows[0]) : notFound(res);
 });
 
-const PRODUCT_COLS = `p.slug, p.type, p.title, p.description, p.price_usd::float8 AS "priceUsd", p.is_sample AS "isSample", p.image_url AS "imageUrl", p.file_url AS "fileUrl",
+const PRODUCT_COLS = `p.slug, p.type, p.title, p.description, p.price_usd::float8 AS "priceUsd", p.image_url AS "imageUrl", p.file_url AS "fileUrl",
   CASE WHEN c.slug IS NULL THEN NULL ELSE json_build_object('slug', c.slug, 'title', c.title) END AS "relatedCourse"`;
 
 content.get('/products', async (req, res) => {
@@ -82,15 +82,21 @@ content.get('/products/:slug', async (req, res) => {
 content.get('/research', async (req, res) => {
   const type = oneOf(req.query.type, ['teaching', 'supervision', 'publication', 'experiment', 'collaboration'] as const);
   const { rows } = await pool.query(
-    `SELECT id, type, status, title, col2, col3, url FROM research_items
+    `SELECT id, type, status, title, col2, col3, url, authors, summary FROM research_items
      WHERE published AND ($1::text IS NULL OR type = $1) ORDER BY type, sort`,
     [type ?? null],
   );
   res.json(rows);
 });
 
-// Public site settings (profile texts, about entries, contact details)
+content.get('/gallery', async (_req, res) => {
+  const { rows } = await pool.query(
+    `SELECT id, album, image_url AS "imageUrl", video_url AS "videoUrl", caption FROM gallery WHERE published ORDER BY album, sort, id`);
+  res.json(rows);
+});
+
+// Public site settings (homepage and about texts, diploma, contact details)
 content.get('/settings', async (_req, res) => {
-  const { rows } = await pool.query(`SELECT key, value FROM settings WHERE key IN ('profile','about','contact')`);
+  const { rows } = await pool.query(`SELECT key, value FROM settings WHERE key IN ('profile','about','home','diploma','contact','academy')`);
   res.json(Object.fromEntries(rows.map((r) => [r.key, r.value])));
 });

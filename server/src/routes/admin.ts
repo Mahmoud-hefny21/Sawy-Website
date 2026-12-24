@@ -52,13 +52,13 @@ admin.get('/overview', async (_req, res) => {
   const q = (sql: string) => pool.query(sql).then((r) => r.rows);
   const [counts, latest, upcoming, missing] = await Promise.all([
     q(`SELECT
-         (SELECT count(*) FROM inquiries WHERE status = 'new')::int AS "newInquiries",
-         (SELECT count(*) FROM inquiries)::int AS "totalInquiries",
+         (SELECT count(*) FROM inquiries WHERE status = 'new' AND kind = 'message')::int AS "newInquiries",
+         (SELECT count(*) FROM inquiries WHERE status = 'new' AND kind = 'booking')::int AS "newBookings",
          (SELECT count(*) FROM courses WHERE published)::int AS "courses",
          (SELECT count(*) FROM events WHERE published AND (starts_at IS NULL OR starts_at >= now()) AND status = 'upcoming')::int AS "upcomingEvents",
          (SELECT count(*) FROM products WHERE published)::int AS "products",
          (SELECT count(*) FROM research_items)::int AS "research"`),
-    q(`SELECT id::text, name, email, topic, status, created_at AS "createdAt",
+    q(`SELECT id::text, kind, name, email, topic, status, created_at AS "createdAt",
          COALESCE((SELECT title FROM courses WHERE slug = topic), (SELECT title FROM consultations WHERE slug = topic),
                   (SELECT title FROM events WHERE slug = topic), (SELECT title FROM products WHERE slug = topic)) AS "topicTitle"
        FROM inquiries ORDER BY created_at DESC LIMIT 5`),
@@ -80,9 +80,11 @@ admin.get('/overview', async (_req, res) => {
   res.json({ ...counts[0], latest, upcoming, missing: missing.filter((m) => m.missing.length) });
 });
 
-// ======================= Inquiries =======================
+// ======================= Inquiries and bookings =======================
+const InquiryStatus = z.enum(['new', 'read', 'replied', 'confirmed', 'cancelled', 'archived']);
 const InquiryFilter = z.object({
-  status: z.enum(['new', 'read', 'replied', 'archived']).optional(),
+  kind: z.enum(['message', 'booking']).optional(),
+  status: InquiryStatus.optional(),
   topic: z.string().regex(/^[a-z0-9-]{1,80}$/).optional(),
   q: z.string().trim().max(100).optional(),
   from: z.string().date().optional(),
@@ -93,15 +95,16 @@ const InquiryFilter = z.object({
 function inquiryWhere(f: z.infer<typeof InquiryFilter>) {
   const where: string[] = [], vals: unknown[] = [];
   const add = (sql: string, v: unknown) => { vals.push(v); where.push(sql.replace('?', `$${vals.length}`)); };
+  if (f.kind) add('kind = ?', f.kind);
   if (f.status) add('status = ?', f.status);
   if (f.topic) add('topic = ?', f.topic);
-  if (f.q) add(`(name ILIKE ? OR email ILIKE $${vals.length + 1} OR message ILIKE $${vals.length + 1})`, `%${f.q.replace(/[%_\\]/g, '\\$&')}%`);
+  if (f.q) add(`(name ILIKE ? OR phone ILIKE $${vals.length + 1} OR '%' || id || '%' = $${vals.length + 1} OR email ILIKE $${vals.length + 1} OR message ILIKE $${vals.length + 1})`, `%${f.q.replace(/[%_\\]/g, '\\$&')}%`);
   if (f.from) add('created_at >= ?::date', f.from);
   if (f.to) add(`created_at < (?::date + interval '1 day')`, f.to);
   return { sql: where.length ? `WHERE ${where.join(' AND ')}` : '', vals };
 }
 
-const INQ_COLS = `id::text, name, email, phone, topic, message, locale, status, notes, created_at AS "createdAt", updated_at AS "updatedAt",
+const INQ_COLS = `id::text, kind, attendance, preferred_date::text AS "preferredDate", preferred_time AS "preferredTime", name, email, phone, topic, message, locale, status, notes, created_at AS "createdAt", updated_at AS "updatedAt",
   COALESCE((SELECT title FROM courses WHERE slug = topic), (SELECT title FROM consultations WHERE slug = topic),
            (SELECT title FROM events WHERE slug = topic), (SELECT title FROM products WHERE slug = topic)) AS "topicTitle"`;
 const PAGE = 25;
@@ -125,16 +128,16 @@ admin.get('/inquiries/export.csv', async (req, res) => {
   // Prefix cells starting with = + - @ so spreadsheet apps don't execute them as formulas
   const cell = (v: unknown) => { let s = v == null ? '' : v instanceof Date ? v.toISOString() : String(v); if (/^[=+\-@]/.test(s)) s = `'${s}`; return `"${s.replace(/"/g, '""')}"`; };
   for (const r of rows) r.topicName = r.topicTitle?.en ?? r.topic;
-  const cols = ['id', 'createdAt', 'status', 'name', 'email', 'phone', 'topicName', 'locale', 'message', 'notes'];
+  const cols = ['id', 'kind', 'createdAt', 'status', 'name', 'email', 'phone', 'topicName', 'attendance', 'preferredDate', 'preferredTime', 'locale', 'message', 'notes'];
   const csv = '﻿' + [cols.join(','), ...rows.map((r) => cols.map((c) => cell(r[c])).join(','))].join('\r\n');
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-  res.setHeader('Content-Disposition', `attachment; filename="inquiries-${new Date().toISOString().slice(0, 10)}.csv"`);
+  res.setHeader('Content-Disposition', `attachment; filename="${f.data.kind === 'booking' ? 'bookings' : 'inquiries'}-${new Date().toISOString().slice(0, 10)}.csv"`);
   res.send(csv);
 });
 
 admin.patch('/inquiries/:id', async (req, res) => {
   if (!/^\d{1,18}$/.test(req.params.id)) return res.status(404).json({ error: 'not_found' });
-  const parsed = z.object({ status: z.enum(['new', 'read', 'replied', 'archived']).optional(), notes: z.string().max(5000).nullable().optional() })
+  const parsed = z.object({ status: InquiryStatus.optional(), notes: z.string().max(5000).nullable().optional() })
     .safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'validation' });
   const { status, notes } = parsed.data;
@@ -156,7 +159,7 @@ admin.use('/courses', crud({
   select: `slug, program, semester, code, level, title, overview, syllabus, schedule, format, image_url AS "imageUrl", file_url AS "fileUrl",
     price_usd::float8 AS "priceUsd", hours, non_medical AS "nonMedical", sort, published, updated_at AS "updatedAt"`,
   schema: z.object({
-    slug: Slug, program: z.enum(['wisdom-code', 'biogeometry']),
+    slug: Slug, program: z.enum(['wisdom-code', 'biogeometry', 'noor-maknoon']),
     semester: IntOpt(5), code: z.string().trim().max(20).nullable().optional().transform((v) => v || null),
     level: I18nOpt(80), title: I18n(200), overview: I18nOpt(6000),
     syllabus: z.array(I18n(300)).max(40).transform((a) => a.filter((m) => m.ar || m.en)),
@@ -223,25 +226,52 @@ admin.use('/products', crud({
 
 admin.use('/research', crud({
   table: 'research_items', key: 'id', order: 'type, sort, id',
-  select: `id, type, status, title, col2, col3, url, sort, published`,
+  select: `id, type, status, title, col2, col3, url, authors, summary, sort, published`,
   schema: z.object({
     type: z.enum(['teaching', 'supervision', 'publication', 'experiment', 'collaboration']),
     status: z.enum(['completed', 'ongoing']).nullable().optional().or(z.literal('').transform(() => null)).transform((v) => v ?? null),
-    title: I18n(400), col2: I18nOpt(300), col3: I18nOpt(200), url: Url,
+    title: I18n(400), col2: I18nOpt(300), col3: I18nOpt(200), url: Url, authors: I18nOpt(400), summary: I18nOpt(6000),
     sort: z.coerce.number().int().default(0), published: z.boolean(),
   }),
   fields: {
     type: { col: 'type' }, status: { col: 'status' }, title: { col: 'title', json: true }, col2: { col: 'col2', json: true },
-    col3: { col: 'col3', json: true }, url: { col: 'url' }, sort: { col: 'sort' }, published: { col: 'published' },
+    col3: { col: 'col3', json: true }, url: { col: 'url' }, authors: { col: 'authors', json: true }, summary: { col: 'summary', json: true }, sort: { col: 'sort' }, published: { col: 'published' },
+  },
+}));
+
+admin.use('/gallery', crud({
+  table: 'gallery', key: 'id', order: 'album, sort, id',
+  select: `id, album, image_url AS "imageUrl", video_url AS "videoUrl", caption, sort, published`,
+  schema: z.object({
+    album: z.enum(['architecture', 'courses', 'noor-maknoon']),
+    imageUrl: Url.refine((u) => u !== null), videoUrl: Url, caption: I18nOpt(300),
+    sort: z.coerce.number().int().default(0), published: z.boolean(),
+  }),
+  fields: {
+    album: { col: 'album' }, imageUrl: { col: 'image_url' }, videoUrl: { col: 'video_url' }, caption: { col: 'caption', json: true },
+    sort: { col: 'sort' }, published: { col: 'published' },
   },
 }));
 
 // ======================= Settings =======================
 const ItemList = z.array(AboutItem).max(60).transform((a) => a.filter((i) => i.ar || i.en));
 export const SETTINGS_SCHEMAS = {
-  profile: z.object({ heroIntro: I18n(800), aboutIntro: I18n(800), portraitUrl: Url, cvUrl: Url }),
+  profile: z.object({ tagline: I18n(200), heroIntro: I18n(800), aboutIntro: I18n(800), portraitUrl: Url, cvUrl: Url }),
   about: z.object({
     biography: I18nOpt(10_000), qualifications: ItemList, appointments: ItemList, experience: ItemList, specializations: ItemList,
+    projects: ItemList, awards: ItemList,
+  }),
+  home: z.object({
+    expertise: z.array(z.object({ title: I18n(100), text: I18n(400) })).max(8).transform((a) => a.filter((x) => x.title.ar || x.title.en)),
+    architectureIntro: I18n(800), researchIntro: I18n(800), researchImageUrl: Url,
+  }),
+  diploma: z.object({
+    title: I18n(120), intro: I18n(2000), notice: I18nOpt(500), projectTitle: I18n(120), projectText: I18nOpt(2000),
+    videoUrl: Url, videoPosterUrl: Url,
+  }),
+  academy: z.object({
+    name: I18n(80), intro: I18n(800), bookingIntro: I18n(500),
+    steps: z.array(z.object({ title: I18n(80), text: I18n(300) })).max(6).transform((a) => a.filter((x) => x.title.ar || x.title.en)),
   }),
   contact: z.object({
     email: z.string().trim().email().max(200).nullable().optional().or(z.literal('').transform(() => null)).transform((v) => v ?? null),
@@ -272,7 +302,7 @@ admin.put('/settings/:key', async (req, res) => {
 // ======================= Uploads (Cloudinary) =======================
 admin.post('/uploads/sign', (req, res) => {
   if (!cloudinaryConfigured()) return res.status(503).json({ error: 'cloudinary_not_configured' });
-  const folder = z.enum(['portraits', 'documents', 'courses', 'events', 'products']).safeParse(req.body?.folder);
+  const folder = z.enum(['portraits', 'documents', 'courses', 'events', 'products', 'gallery']).safeParse(req.body?.folder);
   if (!folder.success) return res.status(400).json({ error: 'validation' });
   res.json(signCloudinaryUpload(`elsawy/${folder.data}`));
 });

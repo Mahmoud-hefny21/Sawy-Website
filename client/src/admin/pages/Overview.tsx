@@ -18,10 +18,10 @@ export default function Overview() {
   const d = o.data;
 
   const stats: Array<[number, string, string]> = [
-    [d.newInquiries, L('استفسارات جديدة', 'New inquiries'), '/admin/inquiries'],
+    [d.newBookings, L('حجوزات جديدة', 'New bookings'), '/admin/bookings'],
+    [d.newInquiries, L('رسائل جديدة', 'New messages'), '/admin/inquiries'],
     [d.courses, L('مقررات منشورة', 'Published courses'), '/admin/courses'],
     [d.upcomingEvents, L('فعاليات قادمة', 'Upcoming events'), '/admin/events'],
-    [d.products, L('منتجات', 'Products'), '/admin/products'],
   ];
 
   return (
@@ -29,7 +29,7 @@ export default function Overview() {
       <PageHeader title={L('نظرة عامة', 'Overview')} subtitle={L('ملخص سريع لما يحتاج انتباهك.', 'A quick summary of what needs your attention.')} />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
         {stats.map(([n, label, to], i) => (
-          <Link key={to} to={to} className={`border p-4 sm:p-5 transition-colors ${i === 0 && n > 0 ? 'bg-charcoal text-ivory border-charcoal hover:bg-bronze' : 'bg-white/60 border-sand hover:border-bronze'}`}>
+          <Link key={to} to={to} className={`border p-4 sm:p-5 transition-colors ${i < 2 && n > 0 ? 'bg-charcoal text-ivory border-charcoal hover:bg-bronze' : 'bg-white/60 border-sand hover:border-bronze'}`}>
             <span className="h-display text-4xl tabular-nums">{n}</span>
             <span className="block text-sm mt-1 opacity-80">{label}</span>
           </Link>
@@ -37,12 +37,12 @@ export default function Overview() {
       </div>
 
       <div className="grid lg:grid-cols-2 gap-6">
-        <Card title={L('أحدث الاستفسارات', 'Latest inquiries')}>
-          {d.latest.length === 0 ? <EmptyState>{L('لا توجد استفسارات بعد.', 'No inquiries yet.')}</EmptyState> : (
+        <Card title={L('أحدث الحجوزات والرسائل', 'Latest bookings and messages')}>
+          {d.latest.length === 0 ? <EmptyState>{L('لا توجد حجوزات أو رسائل بعد.', 'No bookings or messages yet.')}</EmptyState> : (
             <ul className="divide-y divide-sand -my-2">
               {d.latest.map((i) => (
                 <li key={i.id}>
-                  <Link to={`/admin/inquiries?open=${i.id}`} className="flex items-center gap-3 py-3 hover:text-bronze">
+                  <Link to={`/admin/${i.kind === 'booking' ? 'bookings' : 'inquiries'}?open=${i.id}`} className="flex items-center gap-3 py-3 hover:text-bronze">
                     <div className="flex-1 min-w-0">
                       <p className="truncate font-medium">{i.name}</p>
                       <p className="text-xs text-sage truncate">{topicLabel(i.topic, ar, i.topicTitle)} · {fmtDateTime(i.createdAt, ar)}</p>
@@ -53,7 +53,7 @@ export default function Overview() {
               ))}
             </ul>
           )}
-          <Link to="/admin/inquiries" className="inline-block mt-4 text-sm text-bronze">{L('كل الاستفسارات ←', 'All inquiries →')}</Link>
+          <Link to="/admin/bookings" className="inline-block mt-4 text-sm text-bronze">{L('كل الحجوزات', 'All bookings')}</Link>
         </Card>
 
         <Card title={L('الفعاليات القادمة', 'Upcoming events')}>

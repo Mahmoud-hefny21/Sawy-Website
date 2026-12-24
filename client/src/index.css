@@ -8,7 +8,7 @@
   --color-bronzedk: #7E5C31;
   --color-sand: #D4BC91;
   --color-sage: #64716C;
-  --color-crimson: #A8070F;   /* SAWI logo red — use sparingly */
+  --color-crimson: #A8070F;   /* SAWI logo red, use sparingly */
 
   --font-display: "Cormorant Garamond", serif;
   --font-ui: "Inter", sans-serif;
@@ -29,21 +29,13 @@ body { background: var(--color-ivory); color: var(--color-charcoal); }
 
 .fade { animation: fade .6s ease both; }
 @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.spin-slow { animation: spin 120s linear infinite; transform-origin: center; transform-box: fill-box; }
-@keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .fade, .spin-slow { animation: none; } html { scroll-behavior: auto; } }
+@media (prefers-reduced-motion: reduce) { .fade { animation: none; } html { scroll-behavior: auto; } }
 
 .grid-lines {
   background-image: linear-gradient(to right, rgb(167 124 70 / .09) 1px, transparent 1px);
   background-size: calc(100% / 12) 100%;
 }
-.ph { background: repeating-linear-gradient(135deg, #ece5d6 0 10px, #e6ddca 10px 20px); }
 :focus-visible { outline: 2px solid var(--color-bronze); outline-offset: 3px; }
 
-/* Portrait placeholder: lines sketch themselves (pathLength=1), then the rosette turns and the centre point pulses */
-.draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.8s cubic-bezier(.65, 0, .35, 1) var(--d, 0s) forwards; }
-@keyframes draw { to { stroke-dashoffset: 0; } }
-.spin-rev { animation: spin 90s linear infinite reverse; transform-origin: center; transform-box: fill-box; }
-.pulse { animation: pulse 3.2s ease-in-out infinite, fade .6s ease both; transform-origin: center; transform-box: fill-box; }
-@keyframes pulse { 50% { transform: scale(1.9); opacity: .45; } }
-@media (prefers-reduced-motion: reduce) { .draw { animation: none; stroke-dashoffset: 0; } .spin-rev, .pulse { animation: none; } }
+/* Photo and video viewer */
+dialog.viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; background: rgb(20 19 18 / .96); color: var(--color-ivory); }

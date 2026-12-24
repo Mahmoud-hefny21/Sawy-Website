@@ -1,5 +1,4 @@
-// Initial content. Only facts given in the project brief are filled in;
-// everything else is NULL so the site shows "pending confirmation".
+// Starting content for a new database. After that, the dashboard is the only place content is edited.
 type I18n = { ar: string; en: string };
 type I18nList = { ar: string[]; en: string[] };
 
@@ -66,34 +65,21 @@ export const consultations: ConsultSeed[] = [
     intro: { ar: 'خدمة شاملة واحدة تقرأ المكان من خلال عدة مدارس تقليدية وفلسفية، وتقترح تعديلات على التصميم والتنظيم الفراغي وفق المنهج المختار.', en: 'One comprehensive service that reads a space through several traditional and philosophical schools, and proposes design and spatial-organisation modifications according to the selected methodology.' },
     points: { ar: ['البايوجيومتري', 'الفنغ شوي', 'الفاستو شاسترا', 'الهندسة المقدسة', 'طاقات الأرض', 'التوجيه الفراغي والعلاقات الهندسية والنِّسَب', 'الضوء واللون والشكل وعلاقتها بالفراغ', 'تعديلات التصميم والتنظيم الفراغي وفق المنهج المختار'], en: ['BioGeometry', 'Feng Shui', 'Vastu Shastra', 'Sacred Geometry', 'Earth Energies', 'Spatial orientation, geometric relationships and proportions', 'Light, colour, form and their relationships with space', 'Design and spatial-organisation modifications per selected methodology'] },
     areas: { ar: ['المساكن', 'المكاتب', 'المباني التجارية', 'المشروعات المعمارية — القائمة والمقترحة'], en: ['Homes', 'Offices', 'Commercial buildings', 'Architectural projects — existing and proposed'] },
-    outcomes: { ar: ['قراءة متكاملة للمكان وفق المنهج المختار', 'مقترحات تعديل تصميمية واضحة', 'تقرير مكتوب (يُحدَّد نطاقه لاحقًا)'], en: ['An integrated reading of the space per the selected method', 'Clear design modification proposals', 'Written report (scope to be defined)'] },
+    outcomes: { ar: ['قراءة متكاملة للمكان وفق المنهج المختار', 'مقترحات تعديل تصميمية واضحة', 'تقرير مكتوب يُتفق على نطاقه مسبقًا'], en: ['An integrated reading of the space per the selected method', 'Clear design modification proposals', 'A written report, with its scope agreed in advance'] },
     note: { ar: 'تستند هذه المدارس إلى أطر تقليدية وفلسفية، وكثير من ادعاءاتها الطاقية لم يُتحقَّق منه علميًا. تُقدَّم بوصفها منظورًا تصميميًا ثقافيًا، ولا تُغني عن الاشتراطات الهندسية والإنشائية.', en: 'These schools draw on traditional and philosophical frameworks; many of their energy claims are not scientifically verified. They are offered as a cultural design perspective and do not replace engineering or structural requirements.' } },
   { slug: 'personal-energy', basis: 'philosophical', sort: 3,
     title: { ar: 'استشارات الطاقة الشخصية والنور الداخلي', en: 'Personal Energy & Inner Light Consultations' },
     intro: { ar: 'جلسات حوارية تركز على الوعي الذاتي والتوازن، عبر مقاربات فلسفية وروحية.', en: 'Reflective sessions focused on self-awareness and balance, through philosophical and spiritual approaches.' },
     points: { ar: ['تنمية الوعي الذاتي', 'التوازن في نمط الحياة', 'مقاربات فلسفية وروحية للتأمل'], en: ['Developing self-awareness', 'Balance in daily life', 'Philosophical and spiritual approaches to reflection'] },
-    areas: { ar: ['جلسات فردية', 'حضوريًا أو عن بُعد (يُؤكَّد لاحقًا)'], en: ['Individual sessions', 'In person or online (to be confirmed)'] },
+    areas: { ar: ['جلسات فردية', 'حضوريًا أو عن بُعد، حسب الاتفاق'], en: ['Individual sessions', 'In person or online, by arrangement'] },
     outcomes: { ar: ['مساحة للتأمل والوضوح الشخصي', 'أدوات للتفكر اليومي'], en: ['Space for reflection and personal clarity', 'Tools for daily contemplation'] },
     note: { ar: 'هذه الخدمة ليست علاجًا طبيًا أو نفسيًا ولا تحل محل استشارة مختص مرخَّص.', en: 'This service is not medical or psychological treatment and does not replace a licensed professional.' } },
 ];
 
-// No events are invented: add real ones in the database (events table) when they are confirmed.
-export const events: Array<{ slug: string; status: 'upcoming' | 'past'; sort: number; kind: { ar: string; en: string }; title: { ar: string; en: string } }> = [];
-
-/** Placeholder rows from earlier versions that the seed removes. */
-export const removedEventSlugs = ['lecture-past-1', 'seminar-upcoming-1', 'workshop-upcoming-2'];
-
-// Course-related products, listed as "coming soon" until a price is set in the database.
-export const products = [
-  { slug: 'drawing-toolkit', type: 'physical', related: 'sacred-geometry-drawing', sort: 1, title: { ar: 'أدوات الرسم الهندسي', en: 'Geometric Drawing Toolkit' } },
-  { slug: 'course-workbook', type: 'digital', related: 'letters-numbers', sort: 2, title: { ar: 'كراسة مقرر الحروف والأعداد', en: 'Letters & Numbers Workbook' } },
-  { slug: 'pendulum', type: 'physical', related: 'radiesthesia-1', sort: 3, title: { ar: 'أداة مقرر الراديستيزيا', en: 'Radiesthesia Course Tool' } },
-  { slug: 'pattern-templates', type: 'digital', related: 'islamic-patterns', sort: 4, title: { ar: 'قوالب الأنماط الإسلامية', en: 'Islamic Pattern Templates' } },
-] as const;
-
 // Default site settings — all editable from the dashboard (Profile & Settings).
 export const defaultSettings = {
   profile: {
+    tagline: { ar: 'العمارة · البحث · التصميم الواعي · التعليم', en: 'Architecture · Research · Conscious Design · Education' },
     heroIntro: {
       ar: 'مساحة تلتقي فيها العمارة بالبحث العلمي والتأمل الفلسفي — عبر التدريس الجامعي، والمقررات التعليمية، والاستشارات المعمارية والمكانية.',
       en: 'Where architecture meets scientific research and philosophical reflection — through university teaching, educational programmes, and architectural and spatial consultancy.',
@@ -104,6 +90,15 @@ export const defaultSettings = {
     },
     portraitUrl: null, cvUrl: null,
   },
-  about: { biography: null, qualifications: [], appointments: [], experience: [], specializations: [] },
+  about: { biography: null, qualifications: [], appointments: [], experience: [], specializations: [], projects: [], awards: [] },
+  home: { expertise: [], architectureIntro: { ar: '', en: '' }, researchIntro: { ar: '', en: '' }, researchImageUrl: null },
+  diploma: {
+    title: { ar: 'دبلومة شيفرة الحكمة', en: 'Wisdom Code Diploma' }, intro: { ar: '', en: '' },
+    notice: { ar: 'الدبلومة برنامج تعليمي مستقل، ولا تُعد درجة جامعية معتمدة.', en: 'The diploma is an independent educational programme and is not an accredited university degree.' },
+    projectTitle: { ar: 'مشروع التخرج', en: 'Graduation Project' }, projectText: null, videoUrl: null, videoPosterUrl: null,
+  },
+  academy: {
+    name: { ar: 'أكاديمية الصاوي', en: 'SAWI Academy' }, intro: { ar: '', en: '' }, bookingIntro: { ar: '', en: '' }, steps: [],
+  },
   contact: { email: null, phone: null, whatsapp: null, location: null, social: [] },
 };

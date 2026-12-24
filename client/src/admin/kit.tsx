@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type Ref } from 'react';
 import { useLang } from '../lib/i18n';
+import { sized } from '../lib/media';
 import type { ApiError } from '../lib/api';
 import type { AboutItem, I18n, I18nList } from '../lib/types';
 import { adminApi } from './api';
@@ -52,7 +53,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={push}>
       {children}
-      <div className="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:end-6 z-[60] flex flex-col gap-2 items-stretch sm:items-end" role="status" aria-live="polite">
+      <div className="fixed bottom-20 inset-x-4 sm:inset-x-auto sm:end-6 z-[60] flex flex-col gap-2 items-stretch sm:items-end" role="status" aria-live="polite">
         {items.map((t) => (
           <div key={t.id} className={`fade px-4 py-3 text-sm shadow-lg border ${t.tone === 'error' ? 'bg-[#fbeeee] border-red-300 text-red-900' : 'bg-charcoal border-charcoal text-ivory'}`}>{t.text}</div>
         ))}
@@ -242,7 +243,7 @@ export function AboutItemsEditor({ label, rows, onChange }: { label: string; row
 
 /** Upload to Cloudinary, or paste a link. Shows a preview for images. */
 export function UploadField({ label, value, onChange, folder, kind = 'image', hint }:
-  { label: string; value: string | null; onChange: (url: string | null) => void; folder: Parameters<typeof adminApi.upload>[1]; kind?: 'image' | 'pdf'; hint?: string }) {
+  { label: string; value: string | null; onChange: (url: string | null) => void; folder: Parameters<typeof adminApi.upload>[1]; kind?: 'image' | 'pdf' | 'video'; hint?: string }) {
   const L = useL();
   const { ar } = useLang();
   const toast = useToast();
@@ -254,9 +255,12 @@ export function UploadField({ label, value, onChange, folder, kind = 'image', hi
 
   const pick = async (f: File | undefined) => {
     if (!f) return;
-    const okType = kind === 'image' ? f.type.startsWith('image/') : f.type === 'application/pdf';
-    if (!okType) return toast(kind === 'image' ? L('اختر ملف صورة.', 'Choose an image file.') : L('اختر ملف PDF.', 'Choose a PDF file.'), 'error');
-    const max = kind === 'image' ? 10 : 20;
+    const { ok, wrong, max } = {
+      image: { ok: f.type.startsWith('image/'), wrong: L('اختر ملف صورة.', 'Choose an image file.'), max: 10 },
+      video: { ok: f.type.startsWith('video/'), wrong: L('اختر ملف فيديو.', 'Choose a video file.'), max: 50 },
+      pdf: { ok: f.type === 'application/pdf', wrong: L('اختر ملف PDF.', 'Choose a PDF file.'), max: 20 },
+    }[kind];
+    if (!ok) return toast(wrong, 'error');
     if (f.size > max * 1024 * 1024) return toast(L(`الحد الأقصى ${max} ميجابايت.`, `Maximum size is ${max} MB.`), 'error');
     setPct(0);
     try {
@@ -275,10 +279,10 @@ export function UploadField({ label, value, onChange, folder, kind = 'image', hi
     <Field label={label} id={id} hint={hint}>
       <div className="border border-dashed border-charcoal/25 p-3 bg-white/40">
         <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
-          {value && kind === 'image' && <img src={value} alt="" className="w-full sm:w-28 h-28 object-cover border border-sand" />}
-          {value && kind === 'pdf' && <a href={value} target="_blank" rel="noreferrer" className="text-sm text-bronze underline break-all">{L('عرض الملف الحالي', 'View current file')}</a>}
+          {value && kind === 'image' && <img src={sized(value, 300)} alt="" className="w-full sm:w-28 h-28 object-cover border border-sand" />}
+          {value && kind !== 'image' && <a href={value} target="_blank" rel="noreferrer" className="text-sm text-bronze underline break-all">{L('عرض الملف الحالي', 'View current file')}</a>}
           <div className="flex flex-wrap gap-2">
-            <input ref={fileRef} id={id} type="file" className="sr-only" accept={kind === 'image' ? 'image/*' : 'application/pdf'} onChange={(e) => pick(e.target.files?.[0])} disabled={!configured || pct != null} />
+            <input ref={fileRef} id={id} type="file" className="sr-only" accept={kind === 'pdf' ? 'application/pdf' : `${kind}/*`} onChange={(e) => pick(e.target.files?.[0])} disabled={!configured || pct != null} />
             <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={!configured || pct != null}>
               {pct != null ? `${L('جارٍ الرفع', 'Uploading')} ${pct}%` : value ? L('استبدال', 'Replace') : L('رفع ملف', 'Upload')}
             </Button>

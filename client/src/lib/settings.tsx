@@ -2,40 +2,42 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { api } from './api';
 import type { Settings } from './types';
 
-// Public site settings, loaded once from /api/settings. Editable in the dashboard → Profile & Settings.
-export const DEFAULT_SETTINGS: Settings = {
-  profile: {
-    heroIntro: {
-      ar: 'مساحة تلتقي فيها العمارة بالبحث العلمي والتأمل الفلسفي — عبر التدريس الجامعي، والمقررات التعليمية، والاستشارات المعمارية والمكانية.',
-      en: 'Where architecture meets scientific research and philosophical reflection — through university teaching, educational programmes, and architectural and spatial consultancy.',
-    },
-    aboutIntro: {
-      ar: 'معماري وباحث ومعلّم، يعمل عند تقاطع العمارة والبحث العلمي والتصميم الواعي والتعليم.',
-      en: 'Architect, researcher and educator working where architecture, scientific research, conscious design and education meet.',
-    },
-    portraitUrl: null, cvUrl: null,
-  },
-  about: { biography: null, qualifications: [], appointments: [], experience: [], specializations: [] },
+// Public site settings from /api/settings, edited in the dashboard → Profile & Settings.
+// The texts live only in the database; these blanks just keep the shape complete.
+const blank = { ar: '', en: '' };
+export const EMPTY_SETTINGS: Settings = {
+  profile: { tagline: blank, heroIntro: blank, aboutIntro: blank, portraitUrl: null, cvUrl: null },
+  about: { biography: null, qualifications: [], appointments: [], experience: [], specializations: [], projects: [], awards: [] },
+  home: { expertise: [], architectureIntro: blank, researchIntro: blank, researchImageUrl: null },
+  diploma: { title: blank, intro: blank, notice: null, projectTitle: blank, projectText: null, videoUrl: null, videoPosterUrl: null },
+  academy: { name: { ar: 'أكاديمية الصاوي', en: 'SAWI Academy' }, intro: blank, bookingIntro: blank, steps: [] },
   contact: { email: null, phone: null, whatsapp: null, location: null, social: [] },
 };
 
-const Ctx = createContext<{ settings: Settings; reload: () => void }>({ settings: DEFAULT_SETTINGS, reload: () => {} });
+/** Fills in any group or field the saved settings don't have yet. */
+export const withDefaults = (s: Partial<Settings>): Settings => ({
+  profile: { ...EMPTY_SETTINGS.profile, ...s.profile },
+  about: { ...EMPTY_SETTINGS.about, ...s.about },
+  home: { ...EMPTY_SETTINGS.home, ...s.home },
+  diploma: { ...EMPTY_SETTINGS.diploma, ...s.diploma },
+  academy: { ...EMPTY_SETTINGS.academy, ...s.academy },
+  contact: { ...EMPTY_SETTINGS.contact, ...s.contact },
+});
+
+type Value = { settings: Settings; ready: boolean; reload: () => void };
+const Ctx = createContext<Value>({ settings: EMPTY_SETTINGS, ready: false, reload: () => {} });
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
-  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+  const [state, setState] = useState({ settings: EMPTY_SETTINGS, ready: false });
   const [tick, setTick] = useState(0);
   useEffect(() => {
     api.settings().then(
-      (s) => setSettings({
-        profile: { ...DEFAULT_SETTINGS.profile, ...s.profile },
-        about: { ...DEFAULT_SETTINGS.about, ...s.about },
-        contact: { ...DEFAULT_SETTINGS.contact, ...s.contact },
-      }),
-      () => { /* keep defaults if the API is unreachable */ },
+      (s) => setState({ settings: withDefaults(s), ready: true }),
+      () => setState((x) => ({ ...x, ready: true })), // unreachable API: show the page with what we have
     );
   }, [tick]);
   const reload = useCallback(() => setTick((t) => t + 1), []);
-  return <Ctx.Provider value={{ settings, reload }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ ...state, reload }}>{children}</Ctx.Provider>;
 }
 
 export const useSettings = () => useContext(Ctx);

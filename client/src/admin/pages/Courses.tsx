@@ -19,7 +19,8 @@ export function CoursesList() {
   const shown = list.data.filter((c) => !q || `${c.title.ar} ${c.title.en} ${c.code ?? ''}`.toLowerCase().includes(q.toLowerCase()));
   const groups: Array<[string, AdminCourse[]]> = [
     [L('البايوجيومتري', 'BioGeometry'), shown.filter((c) => c.program === 'biogeometry')],
-    ...[1, 2, 3, 4, 5].map((s): [string, AdminCourse[]] => [L(`دبلومة شيفرة الحكمة — الفصل ${s}`, `Wisdom Code — Semester ${s}`), shown.filter((c) => c.program === 'wisdom-code' && c.semester === s)]),
+    [L('نور مكنون', 'Noor Maknoon'), shown.filter((c) => c.program === 'noor-maknoon')],
+    ...[1, 2, 3, 4, 5].map((s): [string, AdminCourse[]] => [L(`الدبلومة: الفصل ${s}`, `Diploma: semester ${s}`), shown.filter((c) => c.program === 'wisdom-code' && c.semester === s)]),
   ];
 
   return (
@@ -108,7 +109,7 @@ export function CourseEdit({ slug }: { slug: string | null }) {
               <TextInput label={L('الرابط (slug)', 'URL slug')} dir="ltr" value={c.slug} onChange={(v) => set('slug', v.toLowerCase().replace(/[^a-z0-9-]/g, '-'))}
                 hint={`/courses/${c.slug || '…'}`} error={err('slug')} required />
               <Select label={L('البرنامج', 'Programme')} value={c.program} onChange={(v) => set('program', v)}
-                options={[['wisdom-code', L('دبلومة شيفرة الحكمة', 'Wisdom Code Diploma')], ['biogeometry', L('البايوجيومتري', 'BioGeometry')]]} />
+                options={[['wisdom-code', L('الدبلومة', 'Diploma')], ['biogeometry', L('البايوجيومتري', 'BioGeometry')], ['noor-maknoon', L('نور مكنون', 'Noor Maknoon')]]} />
             </div>
             {c.program === 'wisdom-code' ? (
               <div className="grid sm:grid-cols-3 gap-4">
@@ -130,7 +131,7 @@ export function CourseEdit({ slug }: { slug: string | null }) {
           <div className="space-y-4">
             <div className="grid sm:grid-cols-2 gap-4">
               <TextInput label={L('السعر (دولار)', 'Price (USD)')} type="number" dir="ltr" value={c.priceUsd} onChange={(v) => set('priceUsd', v === '' ? null : Number(v))}
-                hint={L('اتركه فارغًا ليظهر "يُعلن قريبًا".', 'Leave empty to show "To be announced".')} error={err('priceUsd')} />
+                hint={L('اتركه فارغًا ليظهر "السعر عند الطلب".', 'Leave empty to show "Price on request".')} error={err('priceUsd')} />
               <TextInput label={L('عدد الساعات', 'Instructional hours')} type="number" dir="ltr" value={c.hours} onChange={(v) => set('hours', v === '' ? null : Number(v))} error={err('hours')} />
             </div>
             <I18nInput label={L('المواعيد', 'Schedule')} value={c.schedule} onChange={(v) => set('schedule', v)} hint={L('مثال: كل سبت، ٦–٩ مساءً، يبدأ ١٠ يناير', 'e.g. Saturdays 6–9 pm, starts 10 January')} />

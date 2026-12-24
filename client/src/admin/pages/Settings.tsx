@@ -1,17 +1,18 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useLang } from '../../lib/i18n';
 import type { ApiError } from '../../lib/api';
-import { DEFAULT_SETTINGS } from '../../lib/settings';
+import { withDefaults } from '../../lib/settings';
 import { adminApi, type Settings } from '../api';
 import {
-  AboutItemsEditor, Badge, Button, Card, ErrorBox, errorText, I18nInput, inputCls, Loading, PageHeader, RowsEditor, SaveBar,
+  AboutItemsEditor, Badge, Button, Card, emptyI18n, ErrorBox, errorText, I18nInput, inputCls, Loading, PageHeader, RowsEditor, SaveBar,
   TextInput, UploadField, useDraft, useL, useLoad, useToast, useUnsavedWarning,
 } from '../kit';
 
-type Tab = 'profile' | 'about' | 'contact' | 'account';
+type Key = keyof Settings;
+type Tab = Key | 'account';
 
-/** One settings group (profile / about / contact) with its own save bar. */
-function Group<K extends 'profile' | 'about' | 'contact'>({ k, initial, children }:
+/** One settings group (profile, about, home…) with its own save bar. */
+function Group<K extends Key>({ k, initial, children }:
   { k: K; initial: Settings[K]; children: (v: Settings[K], set: <F extends keyof Settings[K]>(f: F, val: Settings[K][F]) => void, errs: string[]) => ReactNode }) {
   const L = useL();
   const { ar } = useLang();
@@ -76,21 +77,17 @@ function Account() {
 
 export default function SettingsPage() {
   const L = useL();
-  const [tab, setTab] = useState<Tab>('profile');
+  const [tab, setTab] = useState<Tab>('academy');
   const s = useLoad(() => adminApi.settings());
   // Memoised so each group's draft isn't reset on every render
-  const data = useMemo<Settings | undefined>(() => s.data && {
-    profile: { ...DEFAULT_SETTINGS.profile, ...s.data.profile },
-    about: { ...DEFAULT_SETTINGS.about, ...s.data.about },
-    contact: { ...DEFAULT_SETTINGS.contact, ...s.data.contact },
-  }, [s.data]);
+  const data = useMemo<Settings | undefined>(() => s.data && withDefaults(s.data), [s.data]);
   if (s.loading && !s.data) return <Loading />;
   if (s.error || !data) return <ErrorBox error={s.error} retry={s.reload} />;
-  const tabs: Array<[Tab, string]> = [['profile', L('الملف الشخصي', 'Profile')], ['about', L('صفحة "عن"', 'About page')], ['contact', L('بيانات التواصل', 'Contact details')], ['account', L('الحساب', 'Account')]];
+  const tabs: Array<[Tab, string]> = [['academy', L('الأكاديمية والحجز', 'Academy & booking')], ['profile', L('د. الصاوي', 'Dr Elsawy')], ['about', L('صفحة "عن"', 'About page')], ['home', L('الصفحة الرئيسية', 'Homepage')], ['diploma', L('الدبلومة', 'Diploma')], ['contact', L('بيانات التواصل', 'Contact details')], ['account', L('الحساب', 'Account')]];
 
   return (
     <>
-      <PageHeader title={L('الملف والإعدادات', 'Profile & Settings')} />
+      <PageHeader title={L('الإعدادات', 'Settings')} />
       <div className="-mx-4 sm:mx-0 px-4 sm:px-0 overflow-x-auto mb-5 border-b border-sand" role="tablist">
         <div className="flex gap-1 w-max">
           {tabs.map(([k, label]) => (
@@ -99,6 +96,31 @@ export default function SettingsPage() {
           ))}
         </div>
       </div>
+
+      {tab === 'academy' && (
+        <Group k="academy" initial={data.academy}>{(v, set) => (
+          <div className="space-y-5">
+            <Card title={L('الأكاديمية', 'Academy')}>
+              <div className="space-y-4">
+                <I18nInput label={L('اسم الأكاديمية', 'Academy name')} value={v.name} onChange={(x) => set('name', x)} />
+                <I18nInput label={L('النص التعريفي في أول الصفحة الرئيسية', 'Introduction at the top of the homepage')} multiline rows={3} value={v.intro} onChange={(x) => set('intro', x)} />
+              </div>
+            </Card>
+            <Card title={L('الحجز والتسجيل', 'Booking & registration')}>
+              <div className="space-y-5">
+                <I18nInput label={L('مقدمة صفحة الحجز', 'Booking page introduction')} multiline rows={2} value={v.bookingIntro} onChange={(x) => set('bookingIntro', x)} />
+                <RowsEditor label={L('خطوات التسجيل بالترتيب', 'Registration steps, in order')} rows={v.steps} onChange={(x) => set('steps', x)} addLabel={L('إضافة خطوة', 'Add step')} blank={() => ({ title: emptyI18n(), text: emptyI18n() })}
+                  render={(r, setR) => (
+                    <div className="space-y-3">
+                      <I18nInput label={L('العنوان', 'Title')} value={r.title} onChange={(x) => setR({ ...r, title: x })} />
+                      <I18nInput label={L('النص', 'Text')} multiline rows={2} value={r.text} onChange={(x) => setR({ ...r, text: x })} />
+                    </div>
+                  )} />
+              </div>
+            </Card>
+          </div>
+        )}</Group>
+      )}
 
       {tab === 'profile' && (
         <Group k="profile" initial={data.profile}>{(v, set, errs) => (
@@ -111,7 +133,8 @@ export default function SettingsPage() {
             </Card>
             <Card title={L('النصوص التعريفية', 'Introductions')}>
               <div className="space-y-4">
-                <I18nInput label={L('مقدمة الصفحة الرئيسية', 'Homepage introduction')} multiline rows={3} value={v.heroIntro} onChange={(x) => set('heroIntro', x)} required error={errs.includes('heroIntro') ? L('مطلوب', 'Required') : undefined} />
+                <I18nInput label={L('السطر التعريفي أسفل الموقع', 'Line in the footer')} value={v.tagline} onChange={(x) => set('tagline', x)} />
+                <I18nInput label={L('نبذة قسم "من يدرّس لك" في الرئيسية', 'Homepage: "Who teaches you" text')} multiline rows={3} value={v.heroIntro} onChange={(x) => set('heroIntro', x)} required error={errs.includes('heroIntro') ? L('مطلوب', 'Required') : undefined} />
                 <I18nInput label={L('مقدمة صفحة "عن"', 'About page introduction')} multiline rows={3} value={v.aboutIntro} onChange={(x) => set('aboutIntro', x)} required error={errs.includes('aboutIntro') ? L('مطلوب', 'Required') : undefined} />
               </div>
             </Card>
@@ -125,9 +148,58 @@ export default function SettingsPage() {
             <Card title={L('السيرة', 'Biography')}>
               <I18nInput label={L('نص السيرة', 'Biography text')} multiline rows={8} value={v.biography} onChange={(x) => set('biography', x)} hint={L('اترك سطرًا فارغًا بين الفقرات.', 'Leave a blank line between paragraphs.')} />
             </Card>
-            {([['qualifications', 'المؤهلات الأكاديمية', 'Academic qualifications'], ['appointments', 'المناصب والتعيينات', 'Appointments'], ['experience', 'الخبرات المهنية', 'Experience'], ['specializations', 'التخصصات', 'Specializations']] as const).map(([key, a, e]) => (
+            {([['qualifications', 'المؤهلات الأكاديمية', 'Academic qualifications'], ['appointments', 'المناصب والتعيينات', 'Appointments'], ['experience', 'الخبرات المهنية', 'Experience'], ['projects', 'مشروعات مختارة', 'Selected projects'], ['awards', 'الجوائز والتقديرات', 'Awards'], ['specializations', 'التخصصات', 'Specialisations']] as const).map(([key, a, e]) => (
               <Card key={key} title={L(a, e)}><AboutItemsEditor label={L('العناصر', 'Entries')} rows={v[key]} onChange={(x) => set(key, x)} /></Card>
             ))}
+          </div>
+        )}</Group>
+      )}
+
+      {tab === 'home' && (
+        <Group k="home" initial={data.home}>{(v, set) => (
+          <div className="space-y-5">
+            <Card title={L('مجالات العمل', 'Areas of work')}>
+              <RowsEditor label={L('تظهر أسفل مقدمة الصفحة الرئيسية', 'Shown under the homepage introduction')} rows={v.expertise} onChange={(x) => set('expertise', x)} addLabel={L('إضافة مجال', 'Add area')} blank={() => ({ title: emptyI18n(), text: emptyI18n() })}
+                render={(r, setR) => (
+                  <div className="space-y-3">
+                    <I18nInput label={L('العنوان', 'Title')} value={r.title} onChange={(x) => setR({ ...r, title: x })} />
+                    <I18nInput label={L('النص', 'Text')} multiline rows={2} value={r.text} onChange={(x) => setR({ ...r, text: x })} />
+                  </div>
+                )} />
+            </Card>
+            <Card title={L('مقدمات الأقسام', 'Section introductions')}>
+              <div className="space-y-4">
+                <I18nInput label={L('العمارة', 'Architecture')} multiline rows={3} value={v.architectureIntro} onChange={(x) => set('architectureIntro', x)} />
+                <I18nInput label={L('الأبحاث', 'Research')} multiline rows={3} value={v.researchIntro} onChange={(x) => set('researchIntro', x)} />
+                <UploadField label={L('صورة قسم الأبحاث', 'Research section photo')} folder="portraits" value={v.researchImageUrl} onChange={(x) => set('researchImageUrl', x)} hint={L('الأنسب صورة بخلفية سوداء.', 'A photo on a black background works best.')} />
+              </div>
+            </Card>
+          </div>
+        )}</Group>
+      )}
+
+      {tab === 'diploma' && (
+        <Group k="diploma" initial={data.diploma}>{(v, set) => (
+          <div className="space-y-5">
+            <Card title={L('الدبلومة', 'Diploma')}>
+              <div className="space-y-4">
+                <I18nInput label={L('اسم الدبلومة', 'Diploma name')} value={v.title} onChange={(x) => set('title', x)} />
+                <I18nInput label={L('الوصف', 'Description')} multiline rows={5} value={v.intro} onChange={(x) => set('intro', x)} />
+                <I18nInput label={L('تنبيه الاعتماد', 'Accreditation notice')} multiline rows={2} value={v.notice} onChange={(x) => set('notice', x)} />
+              </div>
+            </Card>
+            <Card title={L('مشروع التخرج', 'Graduation project')}>
+              <div className="space-y-4">
+                <I18nInput label={L('العنوان', 'Title')} value={v.projectTitle} onChange={(x) => set('projectTitle', x)} />
+                <I18nInput label={L('الوصف', 'Description')} multiline rows={4} value={v.projectText} onChange={(x) => set('projectText', x)} />
+              </div>
+            </Card>
+            <Card title={L('فيديو تعريفي بالبايوجيومتري (صفحة الأكاديمية)', 'BioGeometry introduction video (Academy page)')}>
+              <div className="grid md:grid-cols-2 gap-5">
+                <UploadField label={L('الفيديو', 'Video')} folder="gallery" kind="video" value={v.videoUrl} onChange={(x) => set('videoUrl', x)} />
+                <UploadField label={L('صورة الغلاف', 'Cover image')} folder="gallery" value={v.videoPosterUrl} onChange={(x) => set('videoPosterUrl', x)} />
+              </div>
+            </Card>
           </div>
         )}</Group>
       )}

@@ -1,14 +1,14 @@
 import { API_BASE, ApiError } from '../lib/api';
-import type { AboutItem, I18n, I18nList, Settings } from '../lib/types';
+import type { AboutItem, Album, Attendance, DayPart, GalleryItem, I18n, I18nList, Settings } from '../lib/types';
 
 // ---------- Admin data shapes ----------
-export type InquiryStatus = 'new' | 'read' | 'replied' | 'archived';
+export type InquiryStatus = 'new' | 'read' | 'replied' | 'confirmed' | 'cancelled' | 'archived';
 export interface Inquiry {
-  id: string; name: string; email: string; phone: string | null; topic: string; message: string;
+  id: string; kind: 'message' | 'booking'; attendance: Attendance | null; preferredDate: string | null; preferredTime: DayPart | null; name: string; email: string; phone: string | null; topic: string; message: string;
   locale: 'ar' | 'en'; status: InquiryStatus; notes: string | null; createdAt: string; updatedAt: string; topicTitle: I18n | null;
 }
 export interface AdminCourse {
-  slug: string; program: 'wisdom-code' | 'biogeometry'; semester: number | null; code: string | null; level: I18n | null;
+  slug: string; program: 'wisdom-code' | 'biogeometry' | 'noor-maknoon'; semester: number | null; code: string | null; level: I18n | null;
   title: I18n; overview: I18n | null; syllabus: I18n[]; schedule: I18n | null; format: I18n | null; imageUrl: string | null; fileUrl: string | null;
   priceUsd: number | null; hours: number | null; nonMedical: boolean; sort: number; published: boolean; updatedAt?: string;
 }
@@ -27,15 +27,16 @@ export interface AdminProduct {
 export type ResearchType = 'teaching' | 'supervision' | 'publication' | 'experiment' | 'collaboration';
 export interface AdminResearch {
   id: number; type: ResearchType; status: 'completed' | 'ongoing' | null; title: I18n; col2: I18n | null; col3: I18n | null;
-  url: string | null; sort: number; published: boolean;
+  url: string | null; authors: I18n | null; summary: I18n | null; sort: number; published: boolean;
 }
+export type AdminGalleryItem = GalleryItem & { sort: number; published: boolean };
 export interface Overview {
-  newInquiries: number; totalInquiries: number; courses: number; upcomingEvents: number; products: number; research: number;
-  latest: Array<Pick<Inquiry, 'id' | 'name' | 'email' | 'topic' | 'topicTitle' | 'status' | 'createdAt'>>;
+  newInquiries: number; newBookings: number; courses: number; upcomingEvents: number; products: number; research: number;
+  latest: Array<Pick<Inquiry, 'id' | 'kind' | 'name' | 'email' | 'topic' | 'topicTitle' | 'status' | 'createdAt'>>;
   upcoming: Array<{ slug: string; title: I18n; startsAt: string | null }>;
   missing: Array<{ kind: 'course' | 'product'; slug: string; title: I18n; missing: string[] }>;
 }
-export type { AboutItem, Settings };
+export type { AboutItem, Album, Settings };
 
 // ---------- Fetch wrapper (cookie session) ----------
 let onUnauthorized: () => void = () => {};
@@ -86,11 +87,13 @@ export const adminApi = {
   products: resource<AdminProduct, string>('/products'),
   research: resource<AdminResearch, number>('/research'),
 
+  gallery: resource<AdminGalleryItem, number>('/gallery'),
+
   settings: () => req<Partial<Settings>>('GET', '/settings'),
   saveSetting: <K extends keyof Settings>(key: K, value: Settings[K]) => req<Settings[K]>('PUT', `/settings/${key}`, value),
 
   /** Uploads a file straight to Cloudinary using a server-signed request. Returns the https URL. */
-  async upload(file: File, folder: 'portraits' | 'documents' | 'courses' | 'events' | 'products', onProgress?: (pct: number) => void) {
+  async upload(file: File, folder: 'portraits' | 'documents' | 'courses' | 'events' | 'products' | 'gallery', onProgress?: (pct: number) => void) {
     const sig = await req<{ cloudName: string; apiKey: string; timestamp: number; folder: string; signature: string }>('POST', '/uploads/sign', { folder });
     const form = new FormData();
     form.append('file', file);
@@ -98,7 +101,7 @@ export const adminApi = {
     form.append('timestamp', String(sig.timestamp));
     form.append('folder', sig.folder);
     form.append('signature', sig.signature);
-    const kind = file.type.startsWith('image/') ? 'image' : 'raw';
+    const kind = file.type.startsWith('image/') ? 'image' : file.type.startsWith('video/') ? 'video' : 'raw';
     return new Promise<string>((resolve, reject) => {
       const x = new XMLHttpRequest();
       x.open('POST', `https://api.cloudinary.com/v1_1/${sig.cloudName}/${kind}/upload`);

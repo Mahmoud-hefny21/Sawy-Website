@@ -7,6 +7,7 @@ import {
   Badge, Button, Card, EmptyState, emptyI18n, ErrorBox, errorText, I18nInput, Loading, PageHeader, SaveBar, Select,
   TextInput, Toggle, UploadField, useConfirm, useDraft, useL, useLoad, useToast, useUnsavedWarning,
 } from '../kit';
+import { sized } from '../../lib/media';
 import { slugify } from './Events';
 
 export function ProductsList() {
@@ -18,18 +19,18 @@ export function ProductsList() {
   const add = <Link to="/admin/products/new" className="inline-flex items-center min-h-10 px-4 text-sm bg-charcoal text-ivory hover:bg-bronze">+ {L('منتج جديد', 'New product')}</Link>;
   return (
     <>
-      <PageHeader title={L('المنتجات', 'Products')} subtitle={L('المنتج بدون سعر يظهر "قريبًا".', 'A product without a price shows as "Coming soon".')} actions={add} />
+      <PageHeader title={L('الكتب والمنتجات', 'Books & products')} subtitle={L('المنتج بدون سعر يظهر "السعر عند الطلب".', 'A product without a price shows "Price on request".')} actions={add} />
       {list.data.length === 0 ? <EmptyState action={add}>{L('لا توجد منتجات بعد.', 'No products yet.')}</EmptyState> : (
         <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {list.data.map((p) => (
             <li key={p.slug}>
               <Link to={`/admin/products/${p.slug}`} className="flex gap-3 border border-sand bg-white/50 p-3 hover:border-bronze h-full">
-                {p.imageUrl ? <img src={p.imageUrl} alt="" className="w-16 h-16 object-cover shrink-0" /> : <div className="w-16 h-16 bg-sand/30 shrink-0" />}
+                {p.imageUrl ? <img src={sized(p.imageUrl, 200)} alt="" className="w-16 h-16 object-cover shrink-0" /> : <div className="w-16 h-16 bg-sand/30 shrink-0" />}
                 <div className="min-w-0">
                   <p className="font-medium leading-snug">{p.title[lang]}</p>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     <Badge>{p.type === 'digital' ? L('رقمي', 'Digital') : L('مادي', 'Physical')}</Badge>
-                    {p.priceUsd != null ? <Badge tone="sage">${p.priceUsd}</Badge> : <Badge tone="bronze">{L('قريبًا', 'Coming soon')}</Badge>}
+                    {p.priceUsd != null ? <Badge tone="sage">${p.priceUsd}</Badge> : <Badge tone="bronze">{L('بدون سعر', 'No price')}</Badge>}
                     {!p.published && <Badge tone="red">{L('مخفي', 'Hidden')}</Badge>}
                   </div>
                 </div>
@@ -90,10 +91,10 @@ export function ProductEdit({ slug }: { slug: string | null }) {
               onChange={(v) => setDraft({ ...p, title: v, slug: isNew && (!p.slug || p.slug === slugify(p.title.en)) ? slugify(v.en) : p.slug })} />
             <div className="grid sm:grid-cols-2 gap-4">
               <TextInput label={L('الرابط (slug)', 'URL slug')} dir="ltr" value={p.slug} onChange={(v) => set('slug', v.toLowerCase().replace(/[^a-z0-9-]/g, '-'))} hint={`/shop/${p.slug || '…'}`} error={err('slug')} required />
-              <Select label={L('النوع', 'Type')} value={p.type} onChange={(v) => set('type', v)} options={[['physical', L('مادي', 'Physical')], ['digital', L('رقمي', 'Digital')]]} />
+              <Select label={L('النوع', 'Type')} value={p.type} onChange={(v) => set('type', v)} options={[['physical', L('مطبوع أو مادي', 'Print or physical')], ['digital', L('رقمي', 'Digital')]]} />
             </div>
             <div className="grid sm:grid-cols-2 gap-4">
-              <TextInput label={L('السعر (دولار)', 'Price (USD)')} type="number" dir="ltr" value={p.priceUsd} onChange={(v) => set('priceUsd', v === '' ? null : Number(v))} hint={L('اتركه فارغًا ليظهر "قريبًا".', 'Leave empty to show "Coming soon".')} error={err('priceUsd')} />
+              <TextInput label={L('السعر (دولار)', 'Price (USD)')} type="number" dir="ltr" value={p.priceUsd} onChange={(v) => set('priceUsd', v === '' ? null : Number(v))} hint={L('اتركه فارغًا ليظهر "السعر عند الطلب".', 'Leave empty to show "Price on request".')} error={err('priceUsd')} />
               <Select label={L('مقرر مرتبط', 'Related course')} value={p.relatedCourseSlug ?? ''} onChange={(v) => set('relatedCourseSlug', v || null)}
                 options={[['', L('— بدون —', '— None —')], ...(courses.data ?? []).map((c): [string, string] => [c.slug, c.title[lang]])]} />
             </div>

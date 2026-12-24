@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useRouter } from '../lib/router';
-import { NAV, pad, useLang } from '../lib/i18n';
+import { NAV, useLang } from '../lib/i18n';
 import { useSettings } from '../lib/settings';
+import { waLink } from '../lib/media';
 import { useInstallPrompt } from '../lib/pwa';
 import { Btn, Geo, LangToggle } from './ui';
 
@@ -10,7 +11,8 @@ const isActive = (navPath: string, path: string) =>
   (navPath === '/academy' && path.startsWith('/courses/'));
 
 function Header() {
-  const { lang, t, ar } = useLang();
+  const { lang, t, ar, tr } = useLang();
+  const name = tr(useSettings().settings.academy.name);
   const { loc } = useRouter();
   const [open, setOpen] = useState(false);
 
@@ -26,9 +28,9 @@ function Header() {
     <>
     <header className="sticky top-0 z-40 bg-ivory/95 backdrop-blur border-b border-sand/60">
       <div className="max-w-7xl mx-auto px-4 sm:px-8 h-20 flex items-center justify-between gap-4">
-        <Link to="/" className="flex items-center gap-3 shrink-0" aria-label={`${t.name} — SAWI Academy`}>
+        <Link to="/" className="flex items-center gap-3 shrink-0" aria-label={name}>
           <img src="https://res.cloudinary.com/dksecydgj/image/upload/f_auto,q_auto,w_240/elsawy/brand/logo-mark.png" alt="" width="60" height="52" className="h-12 sm:h-[52px] w-auto shrink-0 object-contain" />
-          <span className="h-display text-lg sm:text-xl whitespace-nowrap">{t.name}</span>
+          <span className="h-display text-lg sm:text-xl whitespace-nowrap">{name}</span>
         </Link>
         <nav className="hidden xl:flex items-center gap-6 text-[13px]" aria-label={ar ? 'القائمة الرئيسية' : 'Main'}>
           {NAV.slice(1).map(([p, a, e]) => {
@@ -43,6 +45,7 @@ function Header() {
         </nav>
         <div className="flex items-center gap-1">
           <LangToggle />
+          <span className="hidden sm:block ms-2"><Btn to="/book" className="!min-h-11 !px-5 whitespace-nowrap">{t.enrol}</Btn></span>
           <button className="xl:hidden inline-flex items-center justify-center w-11 h-11 -me-2" onClick={() => setOpen(!open)}
             aria-expanded={open} aria-controls="mnav" aria-label={ar ? (open ? 'إغلاق القائمة' : 'فتح القائمة') : (open ? 'Close menu' : 'Open menu')}>
             <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.4" aria-hidden="true">
@@ -59,20 +62,20 @@ function Header() {
           <Geo className="absolute -bottom-24 -end-24 w-80 text-bronze/15 pointer-events-none" />
           <nav className="relative px-5 sm:px-8 py-6 max-w-2xl" aria-label={ar ? 'القائمة' : 'Menu'}>
             <ul className="divide-y divide-sand/70 border-y border-sand/70">
-              {NAV.map(([p, a, e], i) => {
+              {NAV.map(([p, a, e]) => {
                 const active = isActive(p, loc.path);
                 return (
                   <li key={p}>
                     <Link to={p} aria-current={active ? 'page' : undefined}
                       className={`flex items-center gap-4 py-4 text-lg ${active ? 'text-bronze' : 'hover:text-bronze'}`}>
-                      <span className="text-crimson/80 text-xs w-6 tabular-nums">{pad(i + 1, lang)}</span>{ar ? a : e}
+                      {ar ? a : e}
                     </Link>
                   </li>
                 );
               })}
             </ul>
             <div className="mt-8 grid sm:grid-cols-2 gap-3">
-              <Btn to="/academy">{t.explore}</Btn>
+              <Btn to="/book">{t.enrol}</Btn>
               <Btn to="/consultations" variant="outline">{t.book}</Btn>
             </div>
           </nav>
@@ -84,22 +87,22 @@ function Header() {
 
 function Footer() {
   const { t, ar, tr } = useLang();
-  const c = useSettings().settings.contact;
+  const { contact: c, profile, academy } = useSettings().settings;
   const { canInstall, install } = useInstallPrompt();
   const contacts = [
     c.email && { v: c.email, href: `mailto:${c.email}` },
     c.phone && { v: c.phone, href: `tel:${c.phone.replace(/\s/g, '')}` },
-    c.whatsapp && { v: `WhatsApp · ${c.whatsapp}`, href: `https://wa.me/${c.whatsapp.replace(/\D/g, '')}` },
+    c.whatsapp && { v: `WhatsApp ${c.whatsapp}`, href: waLink(c.whatsapp) },
   ].filter((x): x is { v: string; href: string } => !!x);
   return (
     <footer className="bg-charcoal text-ivory/80 px-5 sm:px-8 lg:px-16 pt-10 pb-6 relative overflow-hidden">
       <Geo className="absolute -bottom-32 -end-32 w-72 text-bronze/15 pointer-events-none" />
       <div className="max-w-6xl mx-auto relative grid gap-8 md:grid-cols-[auto_1fr] lg:grid-cols-[auto_1fr_auto] md:gap-x-12 items-start">
-        <Link to="/" className="flex items-center gap-3 w-fit" aria-label={`${t.name} — SAWI Academy`}>
-          <span className="bg-ivory p-1.5 shrink-0"><img src="https://res.cloudinary.com/dksecydgj/image/upload/f_auto,q_auto/elsawy/brand/logo-mark.png" alt="" width="60" height="48" loading="lazy" className="h-12 w-auto" /></span>
+        <Link to="/" className="flex items-center gap-3 w-fit" aria-label={tr(academy.name)}>
+          <span className="bg-ivory p-1.5 shrink-0"><img src="https://res.cloudinary.com/dksecydgj/image/upload/f_auto,q_auto,w_240/elsawy/brand/logo-mark.png" alt="" width="60" height="48" loading="lazy" className="h-12 w-auto" /></span>
           <span>
-            <span className="block h-display text-xl text-ivory leading-tight">{t.name}</span>
-            <span className="block text-xs text-sand/90 mt-0.5">SAWI Academy</span>
+            <span className="block h-display text-xl text-ivory leading-tight">{tr(academy.name)}</span>
+            <span className="block text-xs text-sand/90 mt-0.5">{t.name}</span>
           </span>
         </Link>
         <nav aria-label={ar ? 'روابط التذييل' : 'Footer'}>
@@ -113,13 +116,11 @@ function Footer() {
           {c.social.length > 0 && (
             <div className="flex flex-wrap gap-x-4 gap-y-1">{c.social.map((s) => <a key={s.url} href={s.url} target="_blank" rel="noreferrer" className="hover:text-sand">{s.label}</a>)}</div>
           )}
-          <Link to="/contact" className="inline-flex items-center gap-2 text-sand hover:text-ivory">
-            {ar ? 'راسلنا' : 'Send a message'} <span aria-hidden="true">{ar ? '←' : '→'}</span>
-          </Link>
+          <Link to="/book" className="inline-flex items-center gap-2 text-sand hover:text-ivory">{t.enrol}</Link>
         </div>
       </div>
       <div className="max-w-6xl mx-auto mt-8 pt-5 border-t border-ivory/10 relative flex flex-wrap items-center justify-between gap-3 text-xs text-ivory/50">
-        <p>© {new Date().getFullYear()} {t.name} · {t.tag}</p>
+        <p>© {new Date().getFullYear()} {tr(academy.name)}. {tr(profile.tagline)}</p>
         {canInstall && (
           <button onClick={install} className="inline-flex items-center gap-2 px-3 min-h-9 border border-ivory/25 text-ivory/80 hover:border-sand hover:text-sand">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14" /></svg>

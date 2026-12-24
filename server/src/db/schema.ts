@@ -4,7 +4,7 @@ export const SCHEMA_SQL = /* sql */ `
 CREATE TABLE IF NOT EXISTS courses (
   id           SERIAL PRIMARY KEY,
   slug         TEXT UNIQUE NOT NULL,
-  program      TEXT NOT NULL CHECK (program IN ('wisdom-code','biogeometry')),
+  program      TEXT NOT NULL CHECK (program IN ('wisdom-code','biogeometry','noor-maknoon')),
   semester     SMALLINT,
   code         TEXT,
   level        JSONB,
@@ -55,7 +55,6 @@ CREATE TABLE IF NOT EXISTS products (
   title               JSONB NOT NULL,
   description         JSONB,
   price_usd           NUMERIC(10,2),
-  is_sample           BOOLEAN NOT NULL DEFAULT TRUE,
   sort                INT NOT NULL DEFAULT 0,
   published           BOOLEAN NOT NULL DEFAULT TRUE
 );
@@ -68,6 +67,8 @@ CREATE TABLE IF NOT EXISTS research_items (
   col2       JSONB,   -- university / degree / venue / methodology / field
   col3       JSONB,   -- level / status / year / stage / period
   url        TEXT,
+  authors    JSONB,
+  summary    JSONB,   -- abstract only: full papers are never published here
   sort       INT NOT NULL DEFAULT 0,
   published  BOOLEAN NOT NULL DEFAULT TRUE
 );
@@ -94,10 +95,35 @@ ALTER TABLE events        ADD COLUMN IF NOT EXISTS ends_at   TIMESTAMPTZ;
 ALTER TABLE products      ADD COLUMN IF NOT EXISTS image_url TEXT;
 ALTER TABLE courses       ADD COLUMN IF NOT EXISTS file_url  TEXT;
 ALTER TABLE products      ADD COLUMN IF NOT EXISTS file_url  TEXT;
+ALTER TABLE research_items ADD COLUMN IF NOT EXISTS authors JSONB;
+ALTER TABLE research_items ADD COLUMN IF NOT EXISTS summary JSONB;
 ALTER TABLE inquiries     ADD COLUMN IF NOT EXISTS notes     TEXT;
 ALTER TABLE inquiries     ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
 
--- Site-wide settings: one JSON value per key ('profile', 'about', 'contact')
+-- Bookings (course, consultation, event) share the inquiries table; kind tells them apart from plain messages
+ALTER TABLE inquiries ADD COLUMN IF NOT EXISTS kind           TEXT NOT NULL DEFAULT 'message' CHECK (kind IN ('message','booking'));
+ALTER TABLE inquiries ADD COLUMN IF NOT EXISTS preferred_date DATE;
+ALTER TABLE inquiries ADD COLUMN IF NOT EXISTS preferred_time TEXT CHECK (preferred_time IN ('morning','afternoon','evening'));
+ALTER TABLE inquiries ADD COLUMN IF NOT EXISTS attendance     TEXT CHECK (attendance IN ('in-person','online'));
+ALTER TABLE inquiries DROP CONSTRAINT IF EXISTS inquiries_status_check;
+ALTER TABLE inquiries ADD CONSTRAINT inquiries_status_check CHECK (status IN ('new','read','replied','confirmed','cancelled','archived'));
+
+-- CREATE TABLE IF NOT EXISTS doesn't update a CHECK on an existing table
+ALTER TABLE courses DROP CONSTRAINT IF EXISTS courses_program_check;
+ALTER TABLE courses ADD CONSTRAINT courses_program_check CHECK (program IN ('wisdom-code','biogeometry','noor-maknoon'));
+
+-- Photos and videos shown on the Architecture page ('architecture') and next to the courses
+CREATE TABLE IF NOT EXISTS gallery (
+  id         SERIAL PRIMARY KEY,
+  album      TEXT NOT NULL CHECK (album IN ('architecture','courses','noor-maknoon')),
+  image_url  TEXT NOT NULL,          -- for a video: its cover image
+  video_url  TEXT,
+  caption    JSONB,
+  sort       INT NOT NULL DEFAULT 0,
+  published  BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+-- Site-wide settings: one JSON value per key ('profile', 'about', 'home', 'diploma', 'contact')
 CREATE TABLE IF NOT EXISTS settings (
   key        TEXT PRIMARY KEY,
   value      JSONB NOT NULL,
@@ -123,6 +149,7 @@ CREATE TABLE IF NOT EXISTS sessions (
 CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at);
 CREATE INDEX IF NOT EXISTS idx_courses_program ON courses(program, semester, sort);
 CREATE INDEX IF NOT EXISTS idx_events_status   ON events(status, starts_at);
+CREATE INDEX IF NOT EXISTS idx_gallery_album   ON gallery(album, sort);
 CREATE INDEX IF NOT EXISTS idx_research_type   ON research_items(type, sort);
 CREATE INDEX IF NOT EXISTS idx_inquiries_new   ON inquiries(status, created_at DESC);
 `;

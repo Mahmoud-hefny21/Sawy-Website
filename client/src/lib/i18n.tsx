@@ -3,28 +3,27 @@ import type { I18n, Lang } from './types';
 
 export const NAV: Array<[path: string, ar: string, en: string]> = [
   ['/', 'الرئيسية', 'Home'],
-  ['/about', 'عن د. محمد الصاوي', 'About & CV'],
-  ['/academic', 'الأكاديمية والبحث', 'Academic & Research'],
-  ['/academy', 'الأكاديمية والمقررات', 'Academy & Courses'],
-  ['/events', 'الفعاليات والندوات', 'Events & Seminars'],
-  ['/shop', 'المنتجات والمتجر', 'Products & Shop'],
+  ['/academy', 'البرامج', 'Programmes'],
   ['/consultations', 'الاستشارات', 'Consultations'],
+  ['/events', 'الفعاليات', 'Events'],
+  ['/about', 'د. الصاوي', 'Dr Elsawy'],
+  ['/academic', 'الأبحاث', 'Research'],
+  ['/architecture', 'العمارة', 'Architecture'],
+  ['/shop', 'الكتب', 'Books'],
   ['/contact', 'تواصل', 'Contact'],
 ];
 
 const STRINGS = {
-  ar: { name: 'محمد الصاوي', tag: 'العمارة · البحث · التصميم الواعي · التعليم', explore: 'استكشف المقررات', book: 'احجز استشارة',
-    soon: 'يُعلن قريبًا', comingSoon: 'قريبًا', image: 'صورة', price: 'السعر', hours: 'ساعة تدريسية', semester: 'الفصل',
-    register: 'التسجيل في المقرر', back: 'رجوع', lang: 'English', langShort: 'EN', pending: 'قيد التأكيد',
-    all: 'الكل', upcoming: 'القادمة', past: 'السابقة', overview: 'نظرة عامة', syllabus: 'المنهج', duration: 'المدة', send: 'إرسال', sending: 'جارٍ الإرسال…',
-    required: 'هذا الحقل مطلوب', loading: 'جارٍ التحميل…', loadError: 'تعذّر تحميل المحتوى. تأكد من تشغيل الخادم.', retry: 'إعادة المحاولة',
-    empty: 'لا يوجد محتوى بعد', physical: 'مادي', digital: 'رقمي' },
-  en: { name: 'Mohamed Elsawy', tag: 'Architecture · Research · Conscious Design · Education', explore: 'Explore Courses', book: 'Book Consultation',
-    soon: 'To be announced', comingSoon: 'Coming soon', image: 'Image', price: 'Price', hours: 'instructional hours', semester: 'Semester',
-    register: 'Register for course', back: 'Back', lang: 'العربية', langShort: 'ع', pending: 'Pending confirmation',
-    all: 'All', upcoming: 'Upcoming', past: 'Past', overview: 'Overview', syllabus: 'Syllabus', duration: 'Duration', send: 'Send', sending: 'Sending…',
-    required: 'This field is required', loading: 'Loading…', loadError: 'Could not load content. Make sure the API server is running.', retry: 'Try again',
-    empty: 'No content yet', physical: 'Physical', digital: 'Digital' },
+  ar: { name: 'د. محمد الصاوي', explore: 'استكشف البرامج', book: 'احجز استشارة', enrol: 'احجز مكانك', onRequest: 'السعر عند الطلب',
+    price: 'السعر', hours: 'ساعة تدريسية', semester: 'الفصل', register: 'سجّل في المقرر', back: 'رجوع', lang: 'English', langShort: 'EN',
+    all: 'الكل', upcoming: 'القادمة', past: 'السابقة', duration: 'المدة', send: 'إرسال', sending: 'جارٍ الإرسال…', whatsapp: 'اسأل على واتساب',
+    required: 'هذا الحقل مطلوب', loading: 'جارٍ التحميل…', loadError: 'تعذّر تحميل المحتوى. تحقق من الاتصال ثم أعد المحاولة.', retry: 'إعادة المحاولة',
+    empty: 'لا يوجد محتوى هنا الآن.', physical: 'مطبوع', digital: 'رقمي' },
+  en: { name: 'Dr Mohamed Elsawy', explore: 'See programmes', book: 'Book a consultation', enrol: 'Book your place', onRequest: 'Price on request',
+    price: 'Price', hours: 'teaching hours', semester: 'Semester', register: 'Register for this course', back: 'Back', lang: 'العربية', langShort: 'ع',
+    all: 'All', upcoming: 'Upcoming', past: 'Past', duration: 'Duration', send: 'Send', sending: 'Sending…', whatsapp: 'Ask on WhatsApp',
+    required: 'This field is required', loading: 'Loading…', loadError: 'Could not load this content. Check your connection and try again.', retry: 'Try again',
+    empty: 'Nothing here right now.', physical: 'Print', digital: 'Digital' },
 };
 export type Strings = typeof STRINGS.ar;
 
@@ -49,7 +48,6 @@ export const useLang = () => useContext(LangCtx);
 const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 export const toArDigits = (v: string | number) => String(v).replace(/\d/g, (d) => AR_DIGITS[Number(d)]);
 export const num = (v: string | number, lang: Lang) => (lang === 'ar' ? toArDigits(v) : String(v));
-export const pad = (n: number, lang: Lang) => num(String(n).padStart(2, '0'), lang);
 
 /** Price display: "٧٥٠ دولار" in Arabic, "$750" in English. */
 export const money = (usd: number, lang: Lang) => (lang === 'ar' ? `${toArDigits(usd)} دولار` : `$${usd.toLocaleString('en-US')}`);

@@ -10,6 +10,7 @@ import { CourseEdit, CoursesList } from './pages/Courses';
 import { ConsultationEdit, ConsultationsList } from './pages/Consultations';
 import { EventEdit, EventsList } from './pages/Events';
 import { ProductEdit, ProductsList } from './pages/Products';
+import Gallery from './pages/Gallery';
 import Research from './pages/Research';
 import SettingsPage from './pages/Settings';
 
@@ -17,13 +18,15 @@ type Me = { id: number; email: string; name: string };
 
 const NAV: Array<[path: string, ar: string, en: string, icon: string]> = [
   ['/admin', 'نظرة عامة', 'Overview', 'M4 13h6V4H4zm10 7h6V11h-6zM4 20h6v-4H4zm10-11h6V4h-6z'],
-  ['/admin/inquiries', 'الاستفسارات', 'Inquiries', 'M4 6h16v12H4zM4 7l8 6 8-6'],
+  ['/admin/bookings', 'الحجوزات', 'Bookings', 'M5 6h14v14H5zM5 10h14M9 3v5M15 3v5M9 15l2 2 4-4'],
+  ['/admin/inquiries', 'الرسائل', 'Messages', 'M4 6h16v12H4zM4 7l8 6 8-6'],
   ['/admin/courses', 'المقررات', 'Courses', 'M4 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H4zM20 5h-5'],
   ['/admin/consultations', 'الاستشارات', 'Consultations', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4v5l3 2'],
   ['/admin/events', 'الفعاليات', 'Events', 'M5 5h14v15H5zM5 9h14M9 3v4M15 3v4'],
-  ['/admin/products', 'المنتجات', 'Products', 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8'],
+  ['/admin/products', 'الكتب والمنتجات', 'Books & products', 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8'],
+  ['/admin/gallery', 'الصور والفيديو', 'Photos & video', 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01'],
   ['/admin/research', 'الأكاديمية والبحث', 'Academic & Research', 'M3 9l9-5 9 5-9 5zM7 11v5c0 1 2 3 5 3s5-2 5-3v-5'],
-  ['/admin/settings', 'الملف والإعدادات', 'Profile & Settings', 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19 12l2-1-2-4-2 .5-2-1.5V4h-4v2l-2 1.5L7 7 5 11l2 1-2 1 2 4 2-.5 2 1.5v2h4v-2l2-1.5 2 .5 2-4z'],
+  ['/admin/settings', 'الإعدادات', 'Settings', 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19 12l2-1-2-4-2 .5-2-1.5V4h-4v2l-2 1.5L7 7 5 11l2 1-2 1 2 4 2-.5 2 1.5v2h4v-2l2-1.5 2 .5 2-4z'],
 ];
 
 const Icon = ({ d }: { d: string }) => (
@@ -50,7 +53,7 @@ function Login({ onDone }: { onDone: () => void }) {
       <Geo className="absolute -bottom-40 -end-40 w-[520px] text-bronze/15 pointer-events-none" />
       <div className="absolute top-4 end-4"><LangToggle /></div>
       <form onSubmit={submit} className="relative w-full max-w-sm bg-ivory border border-sand p-6 sm:p-8 fade">
-        <img src="https://res.cloudinary.com/dksecydgj/image/upload/f_auto,q_auto/elsawy/brand/logo.png" alt="SAWI Academy" className="w-40 h-auto mx-auto" />
+        <img src="https://res.cloudinary.com/dksecydgj/image/upload/f_auto,q_auto,w_400/elsawy/brand/logo.png" alt="SAWI Academy" className="w-40 h-auto mx-auto" />
         <h1 className="h-display text-3xl mt-6">{L('لوحة التحكم', 'Dashboard')}</h1>
         <p className="text-sm text-sage mt-1">{L('سجّل الدخول لإدارة محتوى الموقع.', 'Sign in to manage the website.')}</p>
         {error && <p role="alert" className="mt-5 text-sm bg-red-50 border border-red-200 text-red-900 px-3 py-2">{error}</p>}
@@ -70,11 +73,11 @@ function Shell({ me, onLogout, children }: { me: Me; onLogout: () => void; child
   const { ar } = useLang();
   const { loc } = useRouter();
   const [open, setOpen] = useState(false);
-  const [newCount, setNewCount] = useState(0);
+  const [newCount, setNewCount] = useState<Record<string, number>>({});
   useEffect(() => setOpen(false), [loc.path]);
   // New-inquiry badge: refresh on navigation and every minute
   useEffect(() => {
-    const load = () => adminApi.overview().then((o) => setNewCount(o.newInquiries), () => {});
+    const load = () => adminApi.overview().then((o) => setNewCount({ '/admin/bookings': o.newBookings, '/admin/inquiries': o.newInquiries }), () => {});
     load();
     const t = setInterval(load, 60_000);
     addEventListener('inquiries-changed', load);
@@ -88,7 +91,7 @@ function Shell({ me, onLogout, children }: { me: Me; onLogout: () => void; child
         <Link key={p} to={p} aria-current={active(p) ? 'page' : undefined}
           className={`flex items-center gap-3 px-3 min-h-11 text-sm transition-colors ${active(p) ? 'bg-charcoal text-ivory' : 'hover:bg-sand/30'}`}>
           <Icon d={icon} /><span className="flex-1">{ar ? a : e}</span>
-          {p === '/admin/inquiries' && newCount > 0 && <span className="text-[11px] min-w-5 h-5 px-1.5 grid place-items-center rounded-full bg-bronze text-ivory tabular-nums">{newCount}</span>}
+          {newCount[p] > 0 && <span className="text-[11px] min-w-5 h-5 px-1.5 grid place-items-center rounded-full bg-bronze text-ivory tabular-nums">{newCount[p]}</span>}
         </Link>
       ))}
     </nav>
@@ -105,7 +108,7 @@ function Shell({ me, onLogout, children }: { me: Me; onLogout: () => void; child
     <div className="min-h-screen lg:grid lg:grid-cols-[250px_1fr]">
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex flex-col sticky top-0 h-screen border-e border-sand bg-ivory p-4">
-        <Link to="/admin" className="flex items-center gap-2.5 px-3 py-2 mb-4"><img src="https://res.cloudinary.com/dksecydgj/image/upload/f_auto,q_auto/elsawy/brand/logo-mark.png" alt="SAWI Academy" className="h-9 w-auto" /><span className="h-display text-lg">{L('لوحة التحكم', 'Dashboard')}</span></Link>
+        <Link to="/admin" className="flex items-center gap-2.5 px-3 py-2 mb-4"><img src="https://res.cloudinary.com/dksecydgj/image/upload/f_auto,q_auto,w_240/elsawy/brand/logo-mark.png" alt="SAWI Academy" className="h-9 w-auto" /><span className="h-display text-lg">{L('لوحة التحكم', 'Dashboard')}</span></Link>
         {nav}{footer}
       </aside>
       {/* Mobile / tablet top bar + drawer */}
@@ -134,7 +137,8 @@ function AdminRoutes() {
   const p = loc.path;
   const routes: Array<[string, (m: Record<string, string>) => ReactNode]> = [
     ['/admin', () => <Overview />],
-    ['/admin/inquiries', () => <Inquiries />],
+    ['/admin/bookings', () => <Inquiries key="b" kind="booking" />],
+    ['/admin/inquiries', () => <Inquiries key="m" kind="message" />],
     ['/admin/courses', () => <CoursesList />],
     ['/admin/courses/new', () => <CourseEdit slug={null} />],
     ['/admin/courses/:slug', (m) => <CourseEdit slug={m.slug} />],
@@ -146,6 +150,7 @@ function AdminRoutes() {
     ['/admin/products', () => <ProductsList />],
     ['/admin/products/new', () => <ProductEdit slug={null} />],
     ['/admin/products/:slug', (m) => <ProductEdit slug={m.slug} />],
+    ['/admin/gallery', () => <Gallery />],
     ['/admin/research', () => <Research />],
     ['/admin/settings', () => <SettingsPage />],
   ];

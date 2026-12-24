@@ -1,15 +1,16 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Link } from '../lib/router';
-import { pad, useLang } from '../lib/i18n';
+import { useLang } from '../lib/i18n';
+import { sized, srcSet } from '../lib/media';
 import type { AsyncState } from '../lib/api';
-import type { Basis } from '../lib/types';
+import type { AboutItem, Basis } from '../lib/types';
 
 /** Proportional geometric motif: circles on a √2 construction with a six-fold rosette. */
-export function Geo({ className = '', spin = false }: { className?: string; spin?: boolean }) {
+export function Geo({ className = '' }: { className?: string }) {
   const petals = [0, 60, 120, 180, 240, 300].map((a) => [200 + 90 * Math.cos((a * Math.PI) / 180), 200 + 90 * Math.sin((a * Math.PI) / 180)]);
   return (
     <svg viewBox="0 0 400 400" className={className} aria-hidden="true" fill="none" stroke="currentColor">
-      <g className={spin ? 'spin-slow' : ''}>
+      <g>
         <circle cx="200" cy="200" r="180" strokeWidth=".6" />
         <circle cx="200" cy="200" r="127.3" strokeWidth=".6" />
         <circle cx="200" cy="200" r="90" strokeWidth=".6" />
@@ -24,24 +25,19 @@ export function Geo({ className = '', spin = false }: { className?: string; spin
   );
 }
 
-/** Numbered heading: main language on top, the other language as a subtitle below, both on the reading side. */
-export function Heading({ n, ar, en, as = 'h2', light = false, className = '' }: { n?: number; ar: string; en: string; as?: 'h1' | 'h2' | 'h3'; light?: boolean; className?: string }) {
+/** Page or section heading. Page titles (h1) also show the other language underneath. */
+export function Heading({ ar, en, as = 'h2', light = false, className = 'mb-8 md:mb-10' }: { ar: string; en: string; as?: 'h1' | 'h2'; light?: boolean; className?: string }) {
   const { lang } = useLang();
   const H = as;
   const isAr = lang === 'ar';
   const size = as === 'h1' ? 'text-4xl sm:text-5xl md:text-6xl' : 'text-[1.75rem] sm:text-3xl md:text-[2.5rem]';
   return (
-    <div className={`mb-8 md:mb-10 ${className}`}>
-      {n != null && (
-        <div className="flex items-center gap-3 mb-3">
-          <span className={`${light ? 'text-sand' : 'text-crimson'} font-ui text-sm tracking-widest tabular-nums`}>{pad(n, lang)}</span>
-          <span className="h-px w-12 bg-bronze/60" />
-        </div>
+    <div className={className}>
+      <H className={`h-display ${size} leading-[1.2] text-balance ${light ? 'text-ivory' : 'text-charcoal'}`}>{isAr ? ar : en}</H>
+      {as === 'h1' && (
+        <p lang={isAr ? 'en' : 'ar'} dir={isAr ? 'ltr' : 'rtl'} style={{ textAlign: isAr ? 'right' : 'left' }}
+          className={`mt-2 text-base md:text-lg text-sage ${isAr ? 'en' : 'font-ar'}`}>{isAr ? en : ar}</p>
       )}
-      <H className={`h-display ${size} leading-[1.15] text-balance ${light ? 'text-ivory' : 'text-charcoal'}`}>{isAr ? ar : en}</H>
-      <p lang={isAr ? 'en' : 'ar'} dir={isAr ? 'ltr' : 'rtl'} style={{ textAlign: isAr ? 'right' : 'left' }}
-        className={`mt-1.5 text-base md:text-lg ${isAr ? 'en' : 'font-ar'} ${light ? 'text-sand' : 'text-sage'}`}>{isAr ? en : ar}</p>
-      {as === 'h1' && <span className="block w-10 h-0.5 bg-crimson mt-4" aria-hidden="true" />}
     </div>
   );
 }
@@ -64,81 +60,34 @@ export function Tag({ children, tone = 'sand' }: { children: ReactNode; tone?: '
   return <span className={`inline-block text-xs px-2.5 py-1 border ${c}`}>{children}</span>;
 }
 
-/** Image frame: shows the image when given, otherwise a quiet geometric pattern (no text). */
-export function PH({ src, alt = '', ratio = 'aspect-[4/3]', className = '' }: { src?: string | null; alt?: string; ratio?: string; className?: string }) {
-  if (src) return <img src={src} alt={alt} loading="lazy" className={`${ratio} ${className} w-full object-cover`} />;
+/** Responsive image: the browser downloads only the size and format it needs. `sizes` = its width on screen. */
+export const Img = ({ src, alt = '', sizes = '(min-width: 1024px) 33vw, 100vw', className = '', eager = false }:
+  { src: string; alt?: string; sizes?: string; className?: string; eager?: boolean }) => (
+  <img src={sized(src, 800)} srcSet={srcSet(src)} sizes={sizes} alt={alt} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : undefined} decoding="async" className={className} />
+);
+
+/** Paragraphs separated by blank lines, as typed in the dashboard. */
+export const Prose = ({ text, className = '' }: { text: string; className?: string }) => (
+  <div className={`space-y-4 leading-relaxed max-w-[70ch] ${className}`}>{text.split(/\n{2,}/).map((p, i) => <p key={i}>{p}</p>)}</div>
+);
+
+/** Dated entries (CV lines, projects, awards). */
+export function Entries({ items }: { items: AboutItem[] }) {
+  const { ar } = useLang();
   return (
-    <div className={`${ratio} ${className} relative overflow-hidden bg-sand/20 flex items-center justify-center`} aria-hidden="true">
-      <Geo className="absolute w-[70%] max-w-[260px] text-bronze/25" />
-    </div>
+    <ul className="border-t border-sand/70">
+      {items.map((it, k) => (
+        <li key={k} className="flex flex-col sm:flex-row gap-1 sm:gap-6 py-4 border-b border-sand/70">
+          {items.some((x) => x.year) && <span className={`sm:w-28 shrink-0 text-sm text-bronzedk tabular-nums sm:pt-0.5 ${it.year ? '' : 'max-sm:hidden'}`} dir="ltr" style={{ textAlign: ar ? 'right' : 'left' }}>{it.year}</span>}
+          <span className="leading-relaxed max-w-[65ch]">{(ar ? it.ar : it.en) || it.ar || it.en}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
-
-/** Placeholder inside the portrait arch: an architectural drawing that sketches itself, then slowly breathes. */
-function ArchMotif() {
-  const c = [150, 200] as const;
-  const petals = [0, 60, 120, 180, 240, 300].map((a) => [c[0] + 55 * Math.cos((a * Math.PI) / 180), c[1] + 55 * Math.sin((a * Math.PI) / 180)]);
-  const d = (s: number) => ({ '--d': `${s}s` }) as CSSProperties;
-  return (
-    <svg viewBox="0 0 300 400" className="absolute inset-0 w-full h-full text-bronze" aria-hidden="true" fill="none" stroke="currentColor" strokeLinecap="round">
-      {/* 1. construction lines */}
-      <g strokeWidth=".5" opacity=".45">
-        <line className="draw" style={d(0)} pathLength={1} x1="150" y1="20" x2="150" y2="395" />
-        <line className="draw" style={d(.2)} pathLength={1} x1="20" y1="200" x2="280" y2="200" />
-        <line className="draw" style={d(.4)} pathLength={1} x1="30" y1="310" x2="270" y2="310" />
-      </g>
-      {/* 2. compass circle and rosette, turning slowly once drawn */}
-      <g className="spin-rev" strokeWidth=".7" opacity=".55">
-        <circle className="draw" style={d(.6)} pathLength={1} cx={c[0]} cy={c[1]} r="110" />
-        <circle className="draw" style={d(.9)} pathLength={1} cx={c[0]} cy={c[1]} r="55" />
-        {petals.map(([x, y], i) => <circle key={i} className="draw" style={d(1.1 + i * .15)} pathLength={1} cx={x} cy={y} r="55" strokeWidth=".5" />)}
-      </g>
-      {/* 3. two squares: the 8-point star */}
-      <g strokeWidth=".6" opacity=".5">
-        <rect className="draw" style={d(2)} pathLength={1} x="72.2" y="122.2" width="155.6" height="155.6" />
-        <rect className="draw" style={d(2.2)} pathLength={1} x="72.2" y="122.2" width="155.6" height="155.6" transform="rotate(45 150 200)" />
-      </g>
-      {/* 4. inner arch with columns, echoing the frame */}
-      <g strokeWidth=".9" opacity=".7">
-        <path className="draw" style={d(2.6)} pathLength={1} d="M70 395 V200 A80 80 0 0 1 230 200 V395" />
-        <path className="draw" style={d(3)} pathLength={1} d="M88 395 V205 M212 395 V205 M70 200 H88 M212 200 H230" />
-      </g>
-      {/* 5. the centre point, in the logo red */}
-      <circle className="pulse" style={{ animationDelay: '3.4s, 3.4s' }} cx={c[0]} cy={c[1]} r="2.6" fill="var(--color-crimson)" stroke="none" />
-    </svg>
-  );
-}
-
-/** Portrait in an arch. Until a photo is uploaded in the dashboard it shows an architectural monogram. */
-export function Portrait({ src, className = '' }: { src: string | null; className?: string }) {
-  const { t } = useLang();
-  return (
-    <div className={`relative aspect-[3/4] rounded-t-full overflow-hidden border border-bronze/50 bg-sand/25 ${className}`}>
-      {src ? <img src={src} alt={t.name} className="absolute inset-0 w-full h-full object-cover" /> : (
-        <div className="absolute inset-0 flex flex-col items-center justify-center" role="img" aria-label={t.name}>
-          <ArchMotif />
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** Quiet "to be announced" text for values that are not confirmed yet. */
-export const Pending = ({ children }: { children?: ReactNode }) => {
-  const { t } = useLang();
-  return <span className="text-sm text-sage/90 italic">{children ?? t.soon}</span>;
-};
 
 export const Notice = ({ tone = 'sage', children }: { tone?: 'sage' | 'bronze'; children: ReactNode }) =>
   <div className={`border-s-2 ${tone === 'bronze' ? 'border-bronze bg-sand/15' : 'border-sage bg-sage/5'} px-4 py-3 text-sm leading-relaxed`}>{children}</div>;
-
-/** Elegant empty state for sections whose content is not published yet. */
-export const ComingSoon = ({ children }: { children: ReactNode }) => (
-  <div className="relative overflow-hidden border border-sand/80 px-6 py-8 md:px-8 flex items-center gap-5 bg-ivory">
-    <Geo className="w-12 h-12 shrink-0 text-bronze/60" />
-    <p className="text-sm md:text-base text-charcoal/70 leading-relaxed">{children}</p>
-  </div>
-);
 
 export const Bullets = ({ items }: { items: string[] }) => (
   <ul className="space-y-2.5">
@@ -205,7 +154,7 @@ export function Async<T>({ state, children, skeleton = 3, empty }: { state: Asyn
     );
   }
   if (state.data === undefined || (Array.isArray(state.data) && state.data.length === 0)) {
-    return <>{empty ?? <ComingSoon>{t.empty}</ComingSoon>}</>;
+    return <>{empty ?? <p className="text-sage">{t.empty}</p>}</>;
   }
   return <>{children(state.data)}</>;
 }
