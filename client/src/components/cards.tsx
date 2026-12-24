@@ -33,12 +33,16 @@ export const Cover = ({ p, sizes, className = '' }: { p: Product; sizes?: string
 };
 
 export function ProductCard({ p }: { p: Product }) {
-  const { lang, t, tr } = useLang();
+  const { lang, t, ar, tr } = useLang();
   return (
-    <Link to={`/shop/${p.slug}`} className="group block">
-      <Cover p={p} sizes="(min-width: 768px) 25vw, 45vw" />
-      <h3 className="mt-5 text-lg leading-snug group-hover:text-bronzedk transition-colors">{tr(p.title)}</h3>
-      <p className="mt-1 text-sm text-sage">{p.priceUsd != null ? money(p.priceUsd, lang) : t.onRequest}</p>
+    <Link to={`/shop/${p.slug}`} className="group grid grid-cols-[2fr_3fr] gap-5 sm:gap-8 items-center">
+      <Cover p={p} sizes="(min-width: 768px) 18vw, 40vw" />
+      <span>
+        <span className="block text-xl md:text-2xl leading-snug group-hover:text-bronzedk transition-colors">{tr(p.title)}</span>
+        <span className="mt-3 text-[15px] leading-relaxed text-charcoal/75 line-clamp-4 sm:line-clamp-5">{tr(p.description)}</span>
+        <span className="block mt-3 text-sm text-sage">{p.priceUsd != null ? money(p.priceUsd, lang) : t.onRequest}</span>
+        <span className="inline-block mt-3 py-1 text-bronzedk border-b border-bronze/50 group-hover:border-bronzedk">{ar ? 'اقرأ عن الكتاب' : 'Read about the book'}</span>
+      </span>
     </Link>
   );
 }

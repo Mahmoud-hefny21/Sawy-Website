@@ -8,7 +8,7 @@ import { Btn, Geo, LangToggle } from './ui';
 
 const isActive = (navPath: string, path: string) =>
   navPath === '/' ? path === '/' : path === navPath || path.startsWith(navPath + '/') ||
-  (navPath === '/academy' && path.startsWith('/courses/'));
+  (navPath === '/academy' && path.startsWith('/courses/')) || (navPath === '/academic' && path.startsWith('/research/'));
 
 function Header() {
   const { lang, t, ar, tr } = useLang();

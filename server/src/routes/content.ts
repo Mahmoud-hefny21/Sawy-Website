@@ -56,7 +56,7 @@ content.get('/events/:slug', async (req, res) => {
   rows[0] ? res.json(rows[0]) : notFound(res);
 });
 
-const PRODUCT_COLS = `p.slug, p.type, p.title, p.description, p.price_usd::float8 AS "priceUsd", p.image_url AS "imageUrl", p.file_url AS "fileUrl",
+const PRODUCT_COLS = `p.slug, p.type, p.title, p.description, p.contents, p.price_usd::float8 AS "priceUsd", p.image_url AS "imageUrl", p.file_url AS "fileUrl",
   CASE WHEN c.slug IS NULL THEN NULL ELSE json_build_object('slug', c.slug, 'title', c.title) END AS "relatedCourse"`;
 
 content.get('/products', async (req, res) => {

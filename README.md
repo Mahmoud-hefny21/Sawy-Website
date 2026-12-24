@@ -39,7 +39,7 @@ npm run dev          # website: http://localhost:5252   ·   dashboard: http://l
 | **Courses** | Edit every course (diploma, BioGeometry, Noor Maknoon) in Arabic + English: title, overview, syllabus modules (add/reorder), price, hours, schedule, format, image, show/hide. Add new courses |
 | **Consultations** | Edit the 3 services: intro, scope, areas, outcomes, professional note, fees |
 | **Events** | Create/edit/delete events with date, venue, fee, description, image. Upcoming events become "past" automatically |
-| **Books & products** | Create/edit/delete books and products: type, price (empty = "Price on request"), description, cover, related course |
+| **Books & products** | Create/edit/delete books and products: type, price (empty = "Price on request"), description, chapter list, cover, related course |
 | **Photos & video** | Architecture, end-of-course and Noor Maknoon albums: photo or video, caption, order, show/hide. The first three Architecture photos build the homepage sequence (drawing, model, building) |
 | **Academic & Research** | Entries for teaching, thesis supervision, publications, experiments, collaborations. Publications have authors and an abstract (never upload the full paper) |
 | **Settings** | Academy name and introduction, registration steps, portrait, CV (PDF), homepage/about introductions, biography, qualifications, appointments, experience, projects, awards, specialisations, homepage sections, diploma text and introduction video, contact details, social links, change password, service status |

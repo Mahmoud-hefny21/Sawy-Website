@@ -33,7 +33,7 @@ export interface EventItem {
 }
 
 export interface Product {
-  slug: string; type: 'physical' | 'digital'; title: I18n; description: I18n | null;
+  slug: string; type: 'physical' | 'digital'; title: I18n; description: I18n | null; contents: I18n[];
   priceUsd: number | null; imageUrl: string | null; fileUrl: string | null; relatedCourse: { slug: string; title: I18n } | null;
 }
 

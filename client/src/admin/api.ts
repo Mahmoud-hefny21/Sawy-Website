@@ -21,7 +21,7 @@ export interface AdminEvent {
   venue: I18n | null; feeUsd: number | null; imageUrl: string | null; sort: number; published: boolean;
 }
 export interface AdminProduct {
-  slug: string; type: 'physical' | 'digital'; relatedCourseSlug: string | null; title: I18n; description: I18n | null;
+  slug: string; type: 'physical' | 'digital'; relatedCourseSlug: string | null; title: I18n; description: I18n | null; contents: I18n[];
   priceUsd: number | null; imageUrl: string | null; fileUrl: string | null; sort: number; published: boolean;
 }
 export type ResearchType = 'teaching' | 'supervision' | 'publication' | 'experiment' | 'collaboration';

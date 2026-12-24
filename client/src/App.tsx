@@ -7,7 +7,7 @@ import { Btn, Geo, Heading, Section } from './components/ui';
 import Home from './pages/Home';
 import About from './pages/About';
 import Architecture from './pages/Architecture';
-import Academic from './pages/Academic';
+import Academic, { Paper } from './pages/Academic';
 import Academy from './pages/Academy';
 import Course from './pages/Course';
 import Consultations from './pages/Consultations';
@@ -25,6 +25,7 @@ const ROUTES: Route[] = [
   ['/about', () => <About />, ['عن د. محمد الصاوي', 'About']],
   ['/architecture', () => <Architecture />, ['العمارة', 'Architecture']],
   ['/academic', () => <Academic />, ['الأبحاث والعمل الأكاديمي', 'Research & Academic Work']],
+  ['/research/:id', (p) => <Paper id={p.id} />, ['ملخص بحث', 'Research abstract']],
   ['/academy', () => <Academy />, ['البرامج والمقررات', 'Programmes & Courses']],
   ['/courses/:slug', (p) => <Course slug={p.slug} />, ['مقرر', 'Course']],
   ['/consultations', () => <Consultations />, ['الاستشارات', 'Consultations']],

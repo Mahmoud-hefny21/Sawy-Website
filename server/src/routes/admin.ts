@@ -209,17 +209,18 @@ admin.use('/events', crud({
 
 admin.use('/products', crud({
   table: 'products', key: 'slug', order: 'sort, slug',
-  select: `slug, type, related_course_slug AS "relatedCourseSlug", title, description, price_usd::float8 AS "priceUsd",
+  select: `slug, type, related_course_slug AS "relatedCourseSlug", title, description, contents, price_usd::float8 AS "priceUsd",
     image_url AS "imageUrl", file_url AS "fileUrl", sort, published`,
   schema: z.object({
     slug: Slug, type: z.enum(['physical', 'digital']),
     relatedCourseSlug: z.string().regex(/^[a-z0-9-]{1,80}$/).nullable().optional().or(z.literal('').transform(() => null)).transform((v) => v ?? null),
-    title: I18n(200), description: I18nOpt(6000), priceUsd: Money, imageUrl: Url, fileUrl: Url,
+    title: I18n(200), description: I18nOpt(6000), priceUsd: Money,
+    contents: z.array(I18n(300)).max(60).default([]).transform((a) => a.filter((x) => x.ar || x.en)), imageUrl: Url, fileUrl: Url,
     sort: z.coerce.number().int().default(0), published: z.boolean(),
   }),
   fields: {
     slug: { col: 'slug' }, type: { col: 'type' }, relatedCourseSlug: { col: 'related_course_slug' }, title: { col: 'title', json: true },
-    description: { col: 'description', json: true }, priceUsd: { col: 'price_usd' }, imageUrl: { col: 'image_url' }, fileUrl: { col: 'file_url' },
+    description: { col: 'description', json: true }, contents: { col: 'contents', json: true }, priceUsd: { col: 'price_usd' }, imageUrl: { col: 'image_url' }, fileUrl: { col: 'file_url' },
     sort: { col: 'sort' }, published: { col: 'published' },
   },
 }));

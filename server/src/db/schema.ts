@@ -97,6 +97,7 @@ ALTER TABLE courses       ADD COLUMN IF NOT EXISTS file_url  TEXT;
 ALTER TABLE products      ADD COLUMN IF NOT EXISTS file_url  TEXT;
 ALTER TABLE research_items ADD COLUMN IF NOT EXISTS authors JSONB;
 ALTER TABLE research_items ADD COLUMN IF NOT EXISTS summary JSONB;
+ALTER TABLE products      ADD COLUMN IF NOT EXISTS contents JSONB NOT NULL DEFAULT '[]'::jsonb; -- book chapters: [{ ar, en }]
 ALTER TABLE inquiries     ADD COLUMN IF NOT EXISTS notes     TEXT;
 ALTER TABLE inquiries     ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
 

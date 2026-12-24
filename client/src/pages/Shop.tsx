@@ -22,7 +22,7 @@ export function Shop() {
               ))}
             </div>
           )}
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-12 md:gap-x-10">
+          <div className="grid md:grid-cols-2 gap-12 lg:gap-16">
             {list.filter((p) => filter === 'all' || p.type === filter).map((p) => <ProductCard key={p.slug} p={p} />)}
           </div>
         </>
@@ -46,6 +46,14 @@ export function Product({ slug }: { slug: string }) {
               <div className="mt-4"><Heading as="h1" ar={p.title.ar} en={p.title.en} className="mb-4" /></div>
               <p className="mb-6 text-lg text-bronzedk">{p.priceUsd != null ? money(p.priceUsd, lang) : t.onRequest}</p>
               {p.description && <Prose text={tr(p.description)} />}
+              {p.contents.length > 0 && (
+                <div className="mt-10">
+                  <h2 className="h-display text-2xl mb-4">{ar ? 'في هذا الكتاب' : 'In this book'}</h2>
+                  <ul className="border-t border-sand">
+                    {p.contents.map((c, i) => <li key={i} className="py-3 border-b border-sand">{tr(c) || c.ar || c.en}</li>)}
+                  </ul>
+                </div>
+              )}
               {p.relatedCourse && (
                 <p className="mt-6 text-sm">{ar ? 'مرتبط بمقرر' : 'Related course'}: <Link className="text-bronzedk border-b border-bronze/40" to={`/courses/${p.relatedCourse.slug}`}>{tr(p.relatedCourse.title)}</Link></p>
               )}

@@ -4,7 +4,7 @@ import { num, useLang } from '../lib/i18n';
 import { useSettings } from '../lib/settings';
 import { sized, srcSet } from '../lib/media';
 import { Async, Btn, Heading, Img, Section } from '../components/ui';
-import { ConsultCard, Cover, Steps } from '../components/cards';
+import { ConsultCard, ProductCard, Steps } from '../components/cards';
 import { Gallery } from '../components/Gallery';
 import { fmtDates } from './Events';
 
@@ -33,14 +33,14 @@ export default function Home() {
   return (
     <div>
       {/* Hero: exactly one screen on every device; the portrait fills the side from desktop up */}
-      <section className={`relative overflow-hidden min-h-[calc(100svh-5rem)] flex flex-col lg:flex-row lg:items-stretch ${profile.portraitUrl ? 'bg-[#EFE3CB]' : 'justify-center bg-ivory'} lg:bg-ivory`}>
+      <section className={`relative overflow-hidden min-h-[calc(100svh-5rem)] flex flex-col lg:flex-row lg:items-stretch bg-ivory ${profile.portraitUrl ? '' : 'justify-center'}`}>
         {profile.portraitUrl && (
-          <div className="relative flex-1 min-h-[180px] max-h-[52svh] lg:max-h-none lg:order-2 lg:flex-none lg:w-[42%]">
+          <div className="relative flex-1 min-h-[180px] lg:order-2 lg:flex-none lg:w-[42%]">
             <img src={sized(profile.portraitUrl, 1200)} srcSet={srcSet(profile.portraitUrl)} sizes="(min-width: 1024px) 42vw, 100vw" alt={t.name} fetchPriority="high"
-              className="absolute inset-0 w-full h-full object-cover object-[50%_22%] sm:object-contain sm:object-center lg:object-cover lg:object-[50%_30%]" />
+              className="absolute inset-0 w-full h-full object-cover object-[50%_22%] lg:object-[50%_30%]" />
           </div>
         )}
-        <div className="fade bg-ivory lg:flex-1 flex items-center px-5 sm:px-8 lg:px-16 py-8 sm:py-10 lg:py-16 max-lg:my-auto max-lg:[div+&]:mb-0">
+        <div className="fade bg-ivory lg:flex-1 flex items-center px-5 sm:px-8 lg:px-16 py-8 sm:py-10 lg:py-16">
           <div className="w-full max-w-xl mx-auto text-center lg:text-start">
             <h1 className="h-display text-[2.35rem] sm:text-6xl lg:text-[4.25rem] leading-[1.15]">{tr(academy.name)}</h1>
             <p className="mt-2 sm:mt-4 text-bronzedk sm:text-xl">{ar ? `مع ${t.name}` : `with ${t.name}`}</p>
@@ -174,7 +174,7 @@ export default function Home() {
               <ul className="mt-8 border-t border-ivory/20">
                 {withAbstract.map((r) => (
                   <li key={r.id}>
-                    <Link to={`/academic#r${r.id}`} className="block py-4 border-b border-ivory/20 hover:text-sand transition-colors">
+                    <Link to={`/research/${r.id}`} className="block py-4 border-b border-ivory/20 hover:text-sand transition-colors">
                       <span className="block leading-snug">{tr(r.title)}</span>
                       <span className="block mt-1.5 text-sm text-ivory/55">{[tr(r.col2), num(tr(r.col3), lang)].filter(Boolean).join(ar ? '، ' : ', ')}</span>
                     </Link>
@@ -185,6 +185,16 @@ export default function Home() {
             </div>
           </div>
         </section>
+      )}
+
+      {/* Books */}
+      {!!products.data?.length && (
+        <Section className="bg-sand/30">
+          <Heading ar="الكتب" en="Books" />
+          <div className="grid md:grid-cols-2 gap-10 lg:gap-16">
+            {products.data.slice(0, 2).map((p) => <ProductCard key={p.slug} p={p} />)}
+          </div>
+        </Section>
       )}
 
       {/* Architecture: the same building as a drawing, a model and a place */}
@@ -209,23 +219,6 @@ export default function Home() {
         </Section>
       )}
 
-      {/* Books */}
-      {!!products.data?.length && (
-        <Section className="bg-sand/30">
-          <Heading ar="الكتب" en="Books" />
-          <div className="grid md:grid-cols-2 gap-10 lg:gap-16">
-            {products.data.slice(0, 2).map((p) => (
-              <Link key={p.slug} to={`/shop/${p.slug}`} className="group grid grid-cols-[2fr_3fr] gap-5 sm:gap-8 items-center">
-                <Cover p={p} sizes="(min-width: 768px) 18vw, 40vw" />
-                <span>
-                  <span className="block text-xl md:text-2xl leading-snug group-hover:text-bronzedk transition-colors">{tr(p.title)}</span>
-                  <span className="mt-3 text-[15px] leading-relaxed text-charcoal/75 line-clamp-5">{tr(p.description)}</span>
-                </span>
-              </Link>
-            ))}
-          </div>
-        </Section>
-      )}
     </div>
   );
 }

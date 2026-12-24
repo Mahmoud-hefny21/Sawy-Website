@@ -4,7 +4,7 @@ import { useLang } from '../../lib/i18n';
 import type { ApiError } from '../../lib/api';
 import { adminApi, type AdminProduct } from '../api';
 import {
-  Badge, Button, Card, EmptyState, emptyI18n, ErrorBox, errorText, I18nInput, Loading, PageHeader, SaveBar, Select,
+  Badge, Button, Card, EmptyState, emptyI18n, ErrorBox, errorText, I18nInput, Loading, PageHeader, RowsEditor, SaveBar, Select,
   TextInput, Toggle, UploadField, useConfirm, useDraft, useL, useLoad, useToast, useUnsavedWarning,
 } from '../kit';
 import { sized } from '../../lib/media';
@@ -44,7 +44,7 @@ export function ProductsList() {
 }
 
 const blankProduct = (): AdminProduct => ({
-  slug: '', type: 'physical', relatedCourseSlug: null, title: emptyI18n(), description: null, priceUsd: null, imageUrl: null, fileUrl: null, sort: 0, published: true,
+  slug: '', type: 'physical', relatedCourseSlug: null, title: emptyI18n(), description: null, contents: [], priceUsd: null, imageUrl: null, fileUrl: null, sort: 0, published: true,
 });
 
 export function ProductEdit({ slug }: { slug: string | null }) {
@@ -103,6 +103,8 @@ export function ProductEdit({ slug }: { slug: string | null }) {
         <Card title={L('الوصف والصورة', 'Description & image')}>
           <div className="space-y-4">
             <I18nInput label={L('الوصف', 'Description')} multiline rows={5} value={p.description} onChange={(v) => set('description', v)} hint={L('المواصفات، الشحن أو صيغة الملف…', 'Specifications, shipping or file format…')} />
+            <RowsEditor label={L('محتويات الكتاب (الأبواب أو الفصول)', 'Book contents (parts or chapters)')} rows={p.contents} onChange={(r) => set('contents', r)} addLabel={L('إضافة فصل', 'Add chapter')} blank={emptyI18n}
+              render={(r, setR) => <I18nInput label={L('العنوان', 'Title')} value={r} onChange={(x) => setR(x)} />} />
             <UploadField label={L('صورة المنتج', 'Product image')} folder="products" value={p.imageUrl} onChange={(v) => set('imageUrl', v)} />
             <UploadField label={L('ملف الكتاب أو المنتج (PDF)', 'Book or product file (PDF)')} folder="products" kind="pdf" value={p.fileUrl} onChange={(v) => set('fileUrl', v)} />
             <div className="grid sm:grid-cols-2 gap-4 items-end">
