@@ -49,6 +49,12 @@ export const api = {
   createBooking: (data: BookingInput) => request<{ id: string }>('/inquiries/bookings', { method: 'POST', body: JSON.stringify(data) }),
 };
 
+/** Ask for the content together with the settings, not after them, so the first page fills sooner and the next ones open at once. */
+export function warmUp() {
+  for (const load of [api.courses, api.gallery, api.events, api.products]) load();
+  addEventListener('load', () => { api.consultations(); api.research(); }); // not on the home page: after everything else
+}
+
 export type AsyncState<T> = { data: T | undefined; loading: boolean; error: ApiError | undefined; reload: () => void; setData: (data: T) => void };
 
 /** Fetch on mount / when deps change. Ignores responses from stale requests. */
