@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from '../../lib/router';
 import { useLang } from '../../lib/i18n';
+import { useApi } from '../../lib/api';
 import { waLink } from '../../lib/media';
 import { useSettings } from '../../lib/settings';
 import { adminApi, type Inquiry, type InquiryStatus } from '../api';
-import { Badge, Button, EmptyState, ErrorBox, errorText, fmtDateTime, inputCls, Loading, PageHeader, useConfirm, useL, useLoad, useToast } from '../kit';
+import { Badge, Button, EmptyState, ErrorBox, errorText, fmtDateTime, inputCls, Loading, PageHeader, useConfirm, useL, useToast } from '../kit';
 
 export const STATUS_LABEL: Record<InquiryStatus, [string, string]> = {
   new: ['جديد', 'New'], read: ['مقروء', 'Read'], replied: ['تم الرد', 'Replied'],
@@ -109,7 +110,7 @@ export default function Inquiries({ kind }: { kind: Kind }) {
   const [qInput, setQInput] = useState('');
   const [openId, setOpenId] = useState<string | null>(loc.search.get('open'));
   const query = Object.fromEntries(Object.entries({ kind, ...filters, page: String(page) }).filter(([, v]) => v));
-  const list = useLoad(() => adminApi.inquiries(query), [JSON.stringify(query)]);
+  const list = useApi(() => adminApi.inquiries(query), [JSON.stringify(query)]);
 
   // Debounced search box
   useEffect(() => { const t = setTimeout(() => { setFilters((f) => ({ ...f, q: qInput.trim() })); setPage(1); }, 350); return () => clearTimeout(t); }, [qInput]);

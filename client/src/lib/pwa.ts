@@ -1,5 +1,3 @@
-import { useEffect, useState } from 'react';
-
 /** Registers the service worker (production builds only) and keeps it up to date. */
 export function registerServiceWorker() {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
@@ -18,23 +16,5 @@ export function registerServiceWorker() {
   });
 }
 
-type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> };
-let deferred: InstallEvent | null = null;
-const listeners = new Set<() => void>();
-if (typeof window !== 'undefined') {
-  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e as InstallEvent; listeners.forEach((l) => l()); });
-  addEventListener('appinstalled', () => { deferred = null; listeners.forEach((l) => l()); });
-}
-
-/** True when the browser offers installation (Chrome, Edge, Android). iOS uses Share → Add to Home Screen. */
-export function useInstallPrompt() {
-  const [canInstall, setCanInstall] = useState(!!deferred);
-  useEffect(() => { const l = () => setCanInstall(!!deferred); listeners.add(l); return () => { listeners.delete(l); }; }, []);
-  const install = async () => {
-    if (!deferred) return;
-    await deferred.prompt();
-    await deferred.userChoice;
-    deferred = null; setCanInstall(false);
-  };
-  return { canInstall, install };
-}
+// No install banner over the page; the browser menu can still install the site
+addEventListener('beforeinstallprompt', (e) => e.preventDefault());

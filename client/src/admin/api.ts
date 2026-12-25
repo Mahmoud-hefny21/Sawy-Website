@@ -1,42 +1,26 @@
 import { API_BASE, ApiError } from '../lib/api';
-import type { AboutItem, Album, Attendance, DayPart, GalleryItem, I18n, I18nList, Settings } from '../lib/types';
+import type { Attendance, Consultation, Course, DayPart, EventItem, GalleryItem, I18n, Product, ResearchItem, Settings } from '../lib/types';
 
 // ---------- Admin data shapes ----------
 export type InquiryStatus = 'new' | 'read' | 'replied' | 'confirmed' | 'cancelled' | 'archived';
 export interface Inquiry {
   id: string; kind: 'message' | 'booking'; attendance: Attendance | null; preferredDate: string | null; preferredTime: DayPart | null; name: string; email: string; phone: string | null; topic: string; message: string;
-  locale: 'ar' | 'en'; status: InquiryStatus; notes: string | null; createdAt: string; updatedAt: string; topicTitle: I18n | null;
+  locale: 'ar' | 'en'; status: InquiryStatus; notes: string | null; createdAt: string; topicTitle: I18n | null;
 }
-export interface AdminCourse {
-  slug: string; program: 'wisdom-code' | 'biogeometry' | 'noor-maknoon'; semester: number | null; code: string | null; level: I18n | null;
-  title: I18n; overview: I18n | null; syllabus: I18n[]; schedule: I18n | null; format: I18n | null; imageUrl: string | null; fileUrl: string | null;
-  priceUsd: number | null; hours: number | null; nonMedical: boolean; sort: number; published: boolean; updatedAt?: string;
-}
-export interface AdminConsultation {
-  slug: string; basis: 'evidence' | 'traditional' | 'philosophical'; title: I18n; intro: I18n;
-  points: I18nList; areas: I18nList; outcomes: I18nList; note: I18n; fees: I18n | null; sort: number; published: boolean;
-}
-export interface AdminEvent {
-  slug: string; status: 'upcoming' | 'past'; kind: I18n; title: I18n; summary: I18n | null; startsAt: string | null; endsAt: string | null;
-  venue: I18n | null; feeUsd: number | null; imageUrl: string | null; sort: number; published: boolean;
-}
-export interface AdminProduct {
-  slug: string; type: 'physical' | 'digital'; relatedCourseSlug: string | null; title: I18n; description: I18n | null; contents: I18n[];
-  priceUsd: number | null; imageUrl: string | null; fileUrl: string | null; sort: number; published: boolean;
-}
-export type ResearchType = 'teaching' | 'supervision' | 'publication' | 'experiment' | 'collaboration';
-export interface AdminResearch {
-  id: number; type: ResearchType; status: 'completed' | 'ongoing' | null; title: I18n; col2: I18n | null; col3: I18n | null;
-  url: string | null; authors: I18n | null; summary: I18n | null; sort: number; published: boolean;
-}
-export type AdminGalleryItem = GalleryItem & { sort: number; published: boolean };
-export interface Overview {
-  newInquiries: number; newBookings: number; courses: number; upcomingEvents: number; products: number; research: number;
-  latest: Array<Pick<Inquiry, 'id' | 'kind' | 'name' | 'email' | 'topic' | 'topicTitle' | 'status' | 'createdAt'>>;
+/** What the public site gets, plus the fields only the dashboard needs. */
+type Managed = { sort: number; published: boolean };
+export type AdminCourse = Course & Managed;
+type AdminConsultation = Consultation & Managed;
+export type AdminEvent = EventItem & Managed;
+export type AdminProduct = Omit<Product, 'relatedCourse'> & Managed & { relatedCourseSlug: string | null };
+export type AdminResearch = ResearchItem & Managed;
+export type AdminGalleryItem = GalleryItem & Managed;
+interface Overview {
+  newInquiries: number; newBookings: number; courses: number; upcomingEvents: number;
+  latest: Array<Pick<Inquiry, 'id' | 'kind' | 'name' | 'topic' | 'topicTitle' | 'status' | 'createdAt'>>;
   upcoming: Array<{ slug: string; title: I18n; startsAt: string | null }>;
   missing: Array<{ kind: 'course' | 'product'; slug: string; title: I18n; missing: string[] }>;
 }
-export type { AboutItem, Album, Settings };
 
 // ---------- Fetch wrapper (cookie session) ----------
 let onUnauthorized: () => void = () => {};

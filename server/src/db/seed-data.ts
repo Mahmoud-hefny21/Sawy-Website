@@ -29,7 +29,7 @@ const SEMESTERS: Array<{ n: number; courses: Array<[string, string, string]> }> 
   ]},
 ];
 
-export interface CourseSeed {
+interface CourseSeed {
   slug: string; program: 'wisdom-code' | 'biogeometry'; semester: number | null; code: string | null;
   level: I18n | null; title: I18n; price_usd: number | null; hours: number | null; non_medical: boolean; sort: number;
 }
@@ -47,7 +47,7 @@ export const courses: CourseSeed[] = [
   }))),
 ];
 
-export interface ConsultSeed {
+interface ConsultSeed {
   slug: string; basis: 'evidence' | 'traditional' | 'philosophical';
   title: I18n; intro: I18n; points: I18nList; areas: I18nList; outcomes: I18nList; note: I18n; sort: number;
 }

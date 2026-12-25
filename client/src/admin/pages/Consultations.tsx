@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Link } from '../../lib/router';
 import { useLang } from '../../lib/i18n';
-import type { ApiError } from '../../lib/api';
+import { useApi, type ApiError } from '../../lib/api';
 import { adminApi } from '../api';
-import { Badge, Card, ErrorBox, errorText, I18nInput, I18nListInput, Loading, PageHeader, SaveBar, Toggle, useDraft, useL, useLoad, useToast, useUnsavedWarning } from '../kit';
+import { Badge, Card, ErrorBox, errorText, I18nInput, I18nListInput, Loading, PageHeader, SaveBar, Toggle, useDraft, useL, useToast, useUnsavedWarning } from '../kit';
 
 const BASIS: Record<string, [string, string]> = {
   evidence: ['قائم على الأدلة', 'Evidence-based'], traditional: ['تقليدي وفلسفي', 'Traditional & philosophical'], philosophical: ['فلسفي وروحي', 'Philosophical & spiritual'],
@@ -12,7 +12,7 @@ const BASIS: Record<string, [string, string]> = {
 export function ConsultationsList() {
   const L = useL();
   const { lang, ar } = useLang();
-  const list = useLoad(() => adminApi.consultations.list());
+  const list = useApi(() => adminApi.consultations.list());
   if (list.loading && !list.data) return <Loading />;
   if (list.error || !list.data) return <ErrorBox error={list.error} retry={list.reload} />;
   return (
@@ -41,7 +41,7 @@ export function ConsultationEdit({ slug }: { slug: string }) {
   const L = useL();
   const { ar } = useLang();
   const toast = useToast();
-  const load = useLoad(() => adminApi.consultations.get(slug), [slug]);
+  const load = useApi(() => adminApi.consultations.get(slug), [slug]);
   const { draft: c, set, dirty, reset, commit } = useDraft(load.data);
   const [saving, setSaving] = useState(false);
   const [errs, setErrs] = useState<string[]>([]);
@@ -78,7 +78,7 @@ export function ConsultationEdit({ slug }: { slug: string }) {
         </Card>
         <Card title={L('الرسوم والملاحظة المهنية', 'Fees & professional note')}>
           <div className="space-y-4">
-            <I18nInput label={L('الرسوم والمدة', 'Fees & duration')} value={c.fees} onChange={(v) => set('fees', v)} hint={L('مثال: ١٥٠ دولار للجلسة (٩٠ دقيقة). اتركه فارغًا ليظهر "يُعلن قريبًا".', 'e.g. $150 per session (90 min). Leave empty to show "To be announced".')} />
+            <I18nInput label={L('الرسوم والمدة', 'Fees & duration')} value={c.fees} onChange={(v) => set('fees', v)} hint={L('مثال: ١٥٠ دولار للجلسة (٩٠ دقيقة). اتركه فارغًا ليظهر "تُحدد الرسوم والمدة حسب الحالة".', 'e.g. $150 per session (90 min). Leave empty to show "Fees and duration depend on the case".')} />
             <I18nInput label={L('ملاحظة مهنية', 'Professional note')} multiline rows={3} value={c.note} onChange={(v) => set('note', v)} required error={err('note')}
               hint={c.basis !== 'evidence' ? L('أبقِ التوضيح بأن هذا المنهج تقليدي/فلسفي وليس علاجًا طبيًا.', 'Keep the clarification that this method is traditional/philosophical and not medical treatment.') : undefined} />
             <Toggle label={L('منشورة على الموقع', 'Published on the website')} checked={c.published} onChange={(v) => set('published', v)} />

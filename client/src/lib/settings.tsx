@@ -1,11 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api } from './api';
+import { useLang } from './i18n';
+import { useRouter } from './router';
 import type { Settings } from './types';
 
 // Public site settings from /api/settings, edited in the dashboard → Profile & Settings.
 // The texts live only in the database; these blanks just keep the shape complete.
 const blank = { ar: '', en: '' };
-export const EMPTY_SETTINGS: Settings = {
+const EMPTY_SETTINGS: Settings = {
   profile: { tagline: blank, heroIntro: blank, aboutIntro: blank, portraitUrl: null, cvUrl: null },
   about: { biography: null, qualifications: [], appointments: [], experience: [], specializations: [], projects: [], awards: [] },
   home: { expertise: [], architectureIntro: blank, researchIntro: blank, researchImageUrl: null },
@@ -41,3 +43,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 }
 
 export const useSettings = () => useContext(Ctx);
+
+/** Browser tab title: the page or item name, then the academy. */
+export function usePageTitle(title: string | undefined) {
+  const { tr } = useLang();
+  const name = tr(useSettings().settings.academy.name);
+  const { active } = useRouter();
+  useEffect(() => { if (title && active) document.title = `${title} | ${name}`; }, [title, name, active]);
+}

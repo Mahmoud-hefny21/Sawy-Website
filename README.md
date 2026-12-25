@@ -1,6 +1,6 @@
-# Mohamed Elsawy — Website + Admin Dashboard
+# SAWI Academy — Website + Admin Dashboard
 
-Bilingual (Arabic RTL default / English) academic, educational and consulting website with a private admin dashboard.
+Bilingual (Arabic RTL default / English) website of Dr Mohamed Elsawy's academy: courses, a diploma, consultations and booking, with a private admin dashboard.
 
 - **client/** — React 19 + TypeScript + Vite + Tailwind CSS v4 (public site + `/admin` dashboard)
 - **server/** — Node.js + Express 5 + TypeScript (REST API, login, uploads)
@@ -40,7 +40,7 @@ npm run dev          # website: http://localhost:5252   ·   dashboard: http://l
 | **Consultations** | Edit the 3 services: intro, scope, areas, outcomes, professional note, fees |
 | **Events** | Create/edit/delete events with date, venue, fee, description, image. Upcoming events become "past" automatically |
 | **Books & products** | Create/edit/delete books and products: type, price (empty = "Price on request"), description, chapter list, cover, related course |
-| **Photos & video** | Architecture, end-of-course and Noor Maknoon albums: photo or video, caption, order, show/hide. The first three Architecture photos build the homepage sequence (drawing, model, building) |
+| **Photos & video** | Architecture, end-of-course and Noor Maknoon albums: photo or video, caption, order, show/hide. The third Architecture photo, the last Noor Maknoon photo and the first four end-of-course photos appear on the homepage |
 | **Academic & Research** | Entries for teaching, thesis supervision, publications, experiments, collaborations. Publications have authors and an abstract (never upload the full paper) |
 | **Settings** | Academy name and introduction, registration steps, portrait, CV (PDF), homepage/about introductions, biography, qualifications, appointments, experience, projects, awards, specialisations, homepage sections, diploma text and introduction video, contact details, social links, change password, service status |
 
@@ -65,9 +65,9 @@ Deploy to any Node host (Render, Railway, Fly.io, a VPS). Set the same variables
 
 ## Installable app (PWA)
 
-The website can be installed on phones and computers like an app (Chrome/Edge/Android: the **Install app** button in the footer or the browser menu; iPhone: **Share → Add to Home Screen**).
+The website can be installed on phones and computers like an app (Chrome/Edge/Android: from the browser menu; iPhone: **Share → Add to Home Screen**).
 Visited pages and their content keep working offline. The dashboard is never cached — it always shows live data.
-Installing requires HTTPS in production (localhost works for testing). After changing `client/public/sw.js`, bump its `VERSION` so visitors get the new version.
+Installing requires HTTPS in production (localhost works for testing). Every build gives the service worker a new version, so visitors get each deploy by themselves.
 
 ## Project layout
 

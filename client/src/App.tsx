@@ -1,8 +1,10 @@
-import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
+import { lazy, Suspense, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { SettingsProvider, useSettings } from './lib/settings';
+import { clearContentCache } from './lib/api';
 import { LangProvider, useLang } from './lib/i18n';
-import { match, RouterProvider, useRouter } from './lib/router';
-import { Layout } from './components/Layout';
+import { match, PageRouter, RouterProvider, useRouter, useStack, type Entry } from './lib/router';
+import { useSwipeBack } from './lib/swipe';
+import { Layout, PageFrame } from './components/Layout';
 import { Btn, Geo, Heading, Section } from './components/ui';
 import Home from './pages/Home';
 import About from './pages/About';
@@ -39,11 +41,11 @@ const ROUTES: Route[] = [
 
 function NotFound() {
   const { ar } = useLang();
-  return <Section><Heading as="h1" ar="الصفحة غير موجودة" en="Page not found" /><Btn to="/">{ar ? 'الرئيسية' : 'Home'}</Btn></Section>;
+  return <Section><Heading as="h1" ar="الصفحة غير موجودة" en="Page not found" className="mb-6 md:mb-8" /><p className="mb-8 text-charcoal/80">{ar ? 'ربما تغيّر الرابط. ابدأ من الرئيسية أو من البرامج.' : 'The link may have changed. Start from the home page or the programmes.'}</p><div className="flex flex-wrap gap-3"><Btn to="/">{ar ? 'الرئيسية' : 'Home'}</Btn><Btn to="/academy" variant="outline">{ar ? 'البرامج' : 'Programmes'}</Btn></div></Section>;
 }
 
 function Routes() {
-  const { loc } = useRouter();
+  const { loc, active } = useRouter();
   const { lang, tr } = useLang();
   const name = tr(useSettings().settings.academy.name);
   let found: { node: ReactNode; title: string } | null = null;
@@ -51,17 +53,60 @@ function Routes() {
     const params = match(pattern, loc.path);
     if (params) { found = { node: render(params), title: title[lang === 'ar' ? 0 : 1] }; break; }
   }
-  useEffect(() => { document.title = `${found?.title ?? '404'} | ${name}`; }, [found?.title, name]);
+  // Layout effect: runs before a detail page puts the item's own name in the title
+  useLayoutEffect(() => { if (active) document.title = `${found?.title ?? '404'} | ${name}`; }, [found?.title, name, active]);
   return <div key={loc.path}>{found?.node ?? <NotFound />}</div>;
+}
+
+const isAdminPath = (path: string) => path === '/admin' || path.startsWith('/admin/');
+
+function Page({ entry, active }: { entry: Entry; active: boolean }) {
+  const { ready } = useSettings();
+  const ref = useRef<HTMLDivElement>(null);
+  // Behind the open page it is its own scroll box, held where the visitor left it, also while its content is still loading
+  useLayoutEffect(() => {
+    const el = ref.current!;
+    const hold = () => { if (active) window.scrollTo({ top: entry.y, behavior: 'instant' }); else el.scrollTop = entry.y; };
+    const grown = new ResizeObserver(() => { hold(); if (active && scrollY >= entry.y - 1) grown.disconnect(); });
+    if (!active) hold();
+    else if (!entry.y) return;
+    grown.observe(el.firstElementChild!);
+    const stop = () => grown.disconnect(); // the visitor scrolls: leave the open page to them
+    if (active) for (const type of ['pointerdown', 'wheel', 'keydown']) addEventListener(type, stop, { once: true });
+    return () => { stop(); for (const type of ['pointerdown', 'wheel', 'keydown']) removeEventListener(type, stop); };
+  }, [active, entry.y]);
+  return (
+    <div ref={ref} className={`page ${active ? '' : 'past'}`} inert={!active}>
+      <PageRouter loc={entry.loc} active={active}>
+        <PageFrame>{ready ? <Routes /> : null}</PageFrame>
+      </PageRouter>
+    </div>
+  );
+}
+
+/** The open page, with the last ones kept alive behind it: going back shows them exactly as they were left, with nothing to load.
+    The open page comes first in the document, so ids shared by two pages (tabs, form fields) always lead to it. */
+function Pages() {
+  const stack = useStack();
+  const box = useRef<HTMLDivElement>(null);
+  useSwipeBack(box, stack[stack.length - 1].n);
+  const alive = stack.slice(stack.map((e) => isAdminPath(e.loc.path)).lastIndexOf(true) + 1).slice(-3).reverse();
+  return (
+    <div ref={box}>
+      {alive.map((e, i) => <Page key={e.n} entry={e} active={i === 0} />)}
+      <div className="shade" aria-hidden="true" />
+    </div>
+  );
 }
 
 function Root() {
   const { loc } = useRouter();
-  const { ready, reload } = useSettings();
-  const isAdmin = loc.path === '/admin' || loc.path.startsWith('/admin/');
+  const { reload } = useSettings();
+  const isAdmin = isAdminPath(loc.path);
   // Coming back from the dashboard: refresh settings so edits show immediately
   const wasAdmin = useRef(isAdmin);
-  useEffect(() => { if (wasAdmin.current && !isAdmin) reload(); wasAdmin.current = isAdmin; }, [isAdmin, reload]);
+  // Layout effect: the old content must be cleared before the pages read it
+  useLayoutEffect(() => { if (wasAdmin.current && !isAdmin) { clearContentCache(); reload(); } wasAdmin.current = isAdmin; }, [isAdmin, reload]);
   if (isAdmin) {
     return (
       <Suspense fallback={<div className="min-h-screen grid place-items-center"><Geo className="w-16 text-bronze/50 animate-pulse" /></div>}>
@@ -69,7 +114,7 @@ function Root() {
       </Suspense>
     );
   }
-  return <Layout>{ready ? <Routes /> : <div className="min-h-[calc(100svh-5rem)]" />}</Layout>;
+  return <Layout><Pages /></Layout>;
 }
 
 export function App() {

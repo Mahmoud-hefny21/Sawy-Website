@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Link, useRouter } from '../../lib/router';
 import { useLang } from '../../lib/i18n';
-import type { ApiError } from '../../lib/api';
+import { useApi, type ApiError } from '../../lib/api';
 import { adminApi, type AdminProduct } from '../api';
 import {
   Badge, Button, Card, EmptyState, emptyI18n, ErrorBox, errorText, I18nInput, Loading, PageHeader, RowsEditor, SaveBar, Select,
-  TextInput, Toggle, UploadField, useConfirm, useDraft, useL, useLoad, useToast, useUnsavedWarning,
+  TextInput, Toggle, UploadField, useConfirm, useDraft, useL, useToast, useUnsavedWarning,
 } from '../kit';
 import { sized } from '../../lib/media';
 import { slugify } from './Events';
@@ -13,7 +13,7 @@ import { slugify } from './Events';
 export function ProductsList() {
   const L = useL();
   const { lang } = useLang();
-  const list = useLoad(() => adminApi.products.list());
+  const list = useApi(() => adminApi.products.list());
   if (list.loading && !list.data) return <Loading />;
   if (list.error || !list.data) return <ErrorBox error={list.error} retry={list.reload} />;
   const add = <Link to="/admin/products/new" className="inline-flex items-center min-h-10 px-4 text-sm bg-charcoal text-ivory hover:bg-bronze">+ {L('منتج جديد', 'New product')}</Link>;
@@ -54,8 +54,8 @@ export function ProductEdit({ slug }: { slug: string | null }) {
   const confirm = useConfirm();
   const { navigate } = useRouter();
   const isNew = slug === null;
-  const load = useLoad(() => (isNew ? Promise.resolve(blankProduct()) : adminApi.products.get(slug)), [slug]);
-  const courses = useLoad(() => adminApi.courses.list());
+  const load = useApi(() => (isNew ? Promise.resolve(blankProduct()) : adminApi.products.get(slug)), [slug]);
+  const courses = useApi(() => adminApi.courses.list());
   const { draft: p, set, setDraft, dirty, reset, commit } = useDraft(load.data);
   const [saving, setSaving] = useState(false);
   const [errs, setErrs] = useState<string[]>([]);

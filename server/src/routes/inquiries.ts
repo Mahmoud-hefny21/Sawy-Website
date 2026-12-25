@@ -2,6 +2,7 @@ import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { pool } from '../db/pool.js';
+import { IS_UPCOMING } from '../db/schema.js';
 import { sendInquiryAlert } from '../lib/integrations.js';
 
 // Stores contact messages and bookings (course, consultation, event) in Neon.
@@ -60,7 +61,7 @@ inquiries.post('/bookings', limiter, async (req, res) => {
   const { rows: [item] } = await pool.query(
     `SELECT title->>'en' AS title FROM courses WHERE slug = $1 AND published
      UNION ALL SELECT title->>'en' FROM consultations WHERE slug = $1 AND published
-     UNION ALL SELECT title->>'en' FROM events WHERE slug = $1 AND published AND status = 'upcoming' AND (starts_at IS NULL OR starts_at >= now())
+     UNION ALL SELECT title->>'en' FROM events WHERE slug = $1 AND published AND ${IS_UPCOMING}
      LIMIT 1`, [d.topic]);
   if (!item) return res.status(400).json({ error: 'validation', fields: ['topic'] });
   const { rows } = await pool.query(

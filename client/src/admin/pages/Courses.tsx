@@ -1,17 +1,17 @@
 import { useState } from 'react';
 import { Link, useRouter } from '../../lib/router';
 import { useLang } from '../../lib/i18n';
-import type { ApiError } from '../../lib/api';
+import { useApi, type ApiError } from '../../lib/api';
 import { adminApi, type AdminCourse } from '../api';
 import {
   Badge, Button, Card, emptyI18n, ErrorBox, errorText, I18nInput, Loading, PageHeader, RowsEditor, SaveBar, Select,
-  TextInput, Toggle, UploadField, inputCls, useConfirm, useDraft, useL, useLoad, useToast, useUnsavedWarning,
+  TextInput, Toggle, UploadField, inputCls, useConfirm, useDraft, useL, useToast, useUnsavedWarning,
 } from '../kit';
 
 export function CoursesList() {
   const L = useL();
   const { lang } = useLang();
-  const list = useLoad(() => adminApi.courses.list());
+  const list = useApi(() => adminApi.courses.list());
   const [q, setQ] = useState('');
   if (list.loading && !list.data) return <Loading />;
   if (list.error || !list.data) return <ErrorBox error={list.error} retry={list.reload} />;
@@ -67,7 +67,7 @@ export function CourseEdit({ slug }: { slug: string | null }) {
   const confirm = useConfirm();
   const { navigate } = useRouter();
   const isNew = slug === null;
-  const load = useLoad(() => (isNew ? Promise.resolve(blankCourse()) : adminApi.courses.get(slug)), [slug]);
+  const load = useApi(() => (isNew ? Promise.resolve(blankCourse()) : adminApi.courses.get(slug)), [slug]);
   const { draft: c, set, dirty, reset, commit } = useDraft(load.data);
   const [saving, setSaving] = useState(false);
   const [errs, setErrs] = useState<string[]>([]);
@@ -108,7 +108,7 @@ export function CourseEdit({ slug }: { slug: string | null }) {
             <div className="grid sm:grid-cols-2 gap-4">
               <TextInput label={L('الرابط (slug)', 'URL slug')} dir="ltr" value={c.slug} onChange={(v) => set('slug', v.toLowerCase().replace(/[^a-z0-9-]/g, '-'))}
                 hint={`/courses/${c.slug || '…'}`} error={err('slug')} required />
-              <Select label={L('البرنامج', 'Programme')} value={c.program} onChange={(v) => set('program', v)}
+              <Select label={L('البرنامج', 'Programme')} value={c.program} onChange={(v) => { set('program', v); set('semester', v === 'wisdom-code' ? c.semester ?? 1 : null); }}
                 options={[['wisdom-code', L('الدبلومة', 'Diploma')], ['biogeometry', L('البايوجيومتري', 'BioGeometry')], ['noor-maknoon', L('نور مكنون', 'Noor Maknoon')]]} />
             </div>
             {c.program === 'wisdom-code' ? (
@@ -149,7 +149,8 @@ export function CourseEdit({ slug }: { slug: string | null }) {
                   <input aria-label="English" placeholder="English" dir="ltr" value={m.en} onChange={(e) => setM({ ...m, en: e.target.value })} className={inputCls() + ' font-ui'} />
                 </div>
               )} />
-            <UploadField label={L('صورة المقرر', 'Course image')} folder="courses" value={c.imageUrl} onChange={(v) => set('imageUrl', v)} />
+            <UploadField label={L('صورة المقرر', 'Course image')} folder="courses" value={c.imageUrl} onChange={(v) => set('imageUrl', v)}
+              hint={c.program === 'noor-maknoon' ? L('هي أيضًا الصورة الكبيرة في أول الصفحة الرئيسية.', 'Also the large photo at the top of the homepage.') : undefined} />
             <UploadField label={L('ملف المقرر (PDF)', 'Course file (PDF)')} folder="courses" kind="pdf" value={c.fileUrl} onChange={(v) => set('fileUrl', v)} />
           </div>
         </Card>

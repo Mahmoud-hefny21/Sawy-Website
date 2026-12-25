@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Link, useRouter } from '../../lib/router';
 import { useLang } from '../../lib/i18n';
-import type { ApiError } from '../../lib/api';
+import { useApi, type ApiError } from '../../lib/api';
 import { adminApi, type AdminEvent } from '../api';
 import {
   Badge, Button, Card, EmptyState, emptyI18n, ErrorBox, errorText, fmtDateTime, I18nInput, Loading, PageHeader, SaveBar, Select,
-  TextInput, Toggle, UploadField, useConfirm, useDraft, useL, useLoad, useToast, useUnsavedWarning,
+  TextInput, Toggle, UploadField, useConfirm, useDraft, useL, useToast, useUnsavedWarning,
 } from '../kit';
 
 // <input type="datetime-local"> works in the browser's local time; the API stores ISO (UTC).
@@ -20,7 +20,7 @@ const isPast = (e: AdminEvent) => e.status === 'past' || (!!(e.endsAt ?? e.start
 export function EventsList() {
   const L = useL();
   const { lang, ar } = useLang();
-  const list = useLoad(() => adminApi.events.list());
+  const list = useApi(() => adminApi.events.list());
   if (list.loading && !list.data) return <Loading />;
   if (list.error || !list.data) return <ErrorBox error={list.error} retry={list.reload} />;
   const add = <Link to="/admin/events/new" className="inline-flex items-center min-h-10 px-4 text-sm bg-charcoal text-ivory hover:bg-bronze">+ {L('فعالية جديدة', 'New event')}</Link>;
@@ -57,7 +57,7 @@ export function EventEdit({ slug }: { slug: string | null }) {
   const confirm = useConfirm();
   const { navigate } = useRouter();
   const isNew = slug === null;
-  const load = useLoad(() => (isNew ? Promise.resolve(blankEvent()) : adminApi.events.get(slug)), [slug]);
+  const load = useApi(() => (isNew ? Promise.resolve(blankEvent()) : adminApi.events.get(slug)), [slug]);
   const { draft: e, set, setDraft, dirty, reset, commit } = useDraft(load.data);
   const [saving, setSaving] = useState(false);
   const [errs, setErrs] = useState<string[]>([]);

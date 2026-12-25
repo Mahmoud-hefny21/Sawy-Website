@@ -2,6 +2,7 @@ import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { pool } from '../db/pool.js';
+import { IS_UPCOMING } from '../db/schema.js';
 import { createSession, destroySession, hashPassword, requireAdmin, sameOriginOnly, verifyPassword } from '../lib/auth.js';
 import { crud } from '../lib/crud.js';
 import { cloudinaryConfigured, mailConfigured, signCloudinaryUpload } from '../lib/integrations.js';
@@ -55,14 +56,12 @@ admin.get('/overview', async (_req, res) => {
          (SELECT count(*) FROM inquiries WHERE status = 'new' AND kind = 'message')::int AS "newInquiries",
          (SELECT count(*) FROM inquiries WHERE status = 'new' AND kind = 'booking')::int AS "newBookings",
          (SELECT count(*) FROM courses WHERE published)::int AS "courses",
-         (SELECT count(*) FROM events WHERE published AND (starts_at IS NULL OR starts_at >= now()) AND status = 'upcoming')::int AS "upcomingEvents",
-         (SELECT count(*) FROM products WHERE published)::int AS "products",
-         (SELECT count(*) FROM research_items)::int AS "research"`),
-    q(`SELECT id::text, kind, name, email, topic, status, created_at AS "createdAt",
+         (SELECT count(*) FROM events WHERE published AND ${IS_UPCOMING})::int AS "upcomingEvents"`),
+    q(`SELECT id::text, kind, name, topic, status, created_at AS "createdAt",
          COALESCE((SELECT title FROM courses WHERE slug = topic), (SELECT title FROM consultations WHERE slug = topic),
                   (SELECT title FROM events WHERE slug = topic), (SELECT title FROM products WHERE slug = topic)) AS "topicTitle"
        FROM inquiries ORDER BY created_at DESC LIMIT 5`),
-    q(`SELECT slug, title, starts_at AS "startsAt" FROM events WHERE published AND status = 'upcoming' AND (starts_at IS NULL OR starts_at >= now())
+    q(`SELECT slug, title, starts_at AS "startsAt" FROM events WHERE published AND ${IS_UPCOMING}
        ORDER BY starts_at NULLS LAST LIMIT 5`),
     q(`SELECT 'course' AS kind, slug, title, ARRAY_REMOVE(ARRAY[
           CASE WHEN overview IS NULL THEN 'overview' END,
@@ -85,7 +84,6 @@ const InquiryStatus = z.enum(['new', 'read', 'replied', 'confirmed', 'cancelled'
 const InquiryFilter = z.object({
   kind: z.enum(['message', 'booking']).optional(),
   status: InquiryStatus.optional(),
-  topic: z.string().regex(/^[a-z0-9-]{1,80}$/).optional(),
   q: z.string().trim().max(100).optional(),
   from: z.string().date().optional(),
   to: z.string().date().optional(),
@@ -97,14 +95,13 @@ function inquiryWhere(f: z.infer<typeof InquiryFilter>) {
   const add = (sql: string, v: unknown) => { vals.push(v); where.push(sql.replace('?', `$${vals.length}`)); };
   if (f.kind) add('kind = ?', f.kind);
   if (f.status) add('status = ?', f.status);
-  if (f.topic) add('topic = ?', f.topic);
   if (f.q) add(`(name ILIKE ? OR phone ILIKE $${vals.length + 1} OR '%' || id || '%' = $${vals.length + 1} OR email ILIKE $${vals.length + 1} OR message ILIKE $${vals.length + 1})`, `%${f.q.replace(/[%_\\]/g, '\\$&')}%`);
   if (f.from) add('created_at >= ?::date', f.from);
   if (f.to) add(`created_at < (?::date + interval '1 day')`, f.to);
   return { sql: where.length ? `WHERE ${where.join(' AND ')}` : '', vals };
 }
 
-const INQ_COLS = `id::text, kind, attendance, preferred_date::text AS "preferredDate", preferred_time AS "preferredTime", name, email, phone, topic, message, locale, status, notes, created_at AS "createdAt", updated_at AS "updatedAt",
+const INQ_COLS = `id::text, kind, attendance, preferred_date::text AS "preferredDate", preferred_time AS "preferredTime", name, email, phone, topic, message, locale, status, notes, created_at AS "createdAt",
   COALESCE((SELECT title FROM courses WHERE slug = topic), (SELECT title FROM consultations WHERE slug = topic),
            (SELECT title FROM events WHERE slug = topic), (SELECT title FROM products WHERE slug = topic)) AS "topicTitle"`;
 const PAGE = 25;
@@ -157,7 +154,7 @@ admin.delete('/inquiries/:id', async (req, res) => {
 admin.use('/courses', crud({
   table: 'courses', key: 'slug', order: `program DESC, semester NULLS FIRST, sort`,
   select: `slug, program, semester, code, level, title, overview, syllabus, schedule, format, image_url AS "imageUrl", file_url AS "fileUrl",
-    price_usd::float8 AS "priceUsd", hours, non_medical AS "nonMedical", sort, published, updated_at AS "updatedAt"`,
+    price_usd::float8 AS "priceUsd", hours, non_medical AS "nonMedical", sort, published`,
   schema: z.object({
     slug: Slug, program: z.enum(['wisdom-code', 'biogeometry', 'noor-maknoon']),
     semester: IntOpt(5), code: z.string().trim().max(20).nullable().optional().transform((v) => v || null),
@@ -256,7 +253,7 @@ admin.use('/gallery', crud({
 
 // ======================= Settings =======================
 const ItemList = z.array(AboutItem).max(60).transform((a) => a.filter((i) => i.ar || i.en));
-export const SETTINGS_SCHEMAS = {
+const SETTINGS_SCHEMAS = {
   profile: z.object({ tagline: I18n(200), heroIntro: I18n(800), aboutIntro: I18n(800), portraitUrl: Url, cvUrl: Url }),
   about: z.object({
     biography: I18nOpt(10_000), qualifications: ItemList, appointments: ItemList, experience: ItemList, specializations: ItemList,

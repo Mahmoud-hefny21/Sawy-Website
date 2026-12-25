@@ -52,7 +52,7 @@ export async function destroySession(req: Request, res: Response) {
   res.clearCookie(COOKIE, { path: '/api' });
 }
 
-export type AdminUser = { id: number; email: string; name: string };
+type AdminUser = { id: number; email: string; name: string };
 declare module 'express-serve-static-core' { interface Request { admin?: AdminUser } }
 
 export async function requireAdmin(req: Request, res: Response, next: NextFunction) {

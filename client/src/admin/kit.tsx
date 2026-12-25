@@ -115,7 +115,7 @@ export function Button({ variant = 'primary', className = '', ref, ...rest }:
 export const inputCls = (invalid?: boolean) =>
   `w-full bg-white/70 border px-3 py-2.5 text-sm outline-none focus:border-bronze focus:bg-white transition-colors ${invalid ? 'border-red-600' : 'border-charcoal/20'}`;
 
-export function Field({ label, hint, error, children, id, required }: { label: string; hint?: string; error?: string; children: ReactNode; id?: string; required?: boolean }) {
+function Field({ label, hint, error, children, id, required }: { label: string; hint?: string; error?: string; children: ReactNode; id?: string; required?: boolean }) {
   return (
     <div>
       <label htmlFor={id} className="block text-sm font-medium mb-1.5">{label}{required && <span className="text-bronze"> *</span>}</label>
@@ -358,20 +358,6 @@ export const EmptyState = ({ children, action }: { children: ReactNode; action?:
     {action && <div className="mt-4">{action}</div>}
   </div>
 );
-
-/** Generic loader for one async value. */
-export function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []) {
-  const [state, setState] = useState<{ data?: T; error?: unknown; loading: boolean }>({ loading: true });
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    let alive = true;
-    setState((s) => ({ ...s, loading: true, error: undefined }));
-    fn().then((data) => alive && setState({ data, loading: false }), (error) => alive && setState({ error, loading: false }));
-    return () => { alive = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, tick]);
-  return { ...state, reload: () => setTick((t) => t + 1), setData: (d: T) => setState({ data: d, loading: false }) };
-}
 
 /** Editable copy of a record with dirty tracking. */
 export function useDraft<T>(initial: T | undefined) {

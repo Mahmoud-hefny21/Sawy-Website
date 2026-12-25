@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { api, useApi } from '../lib/api';
 import { Link } from '../lib/router';
 import { money, useLang } from '../lib/i18n';
+import { usePageTitle } from '../lib/settings';
 import type { EventItem, Lang } from '../lib/types';
-import { Async, BackLink, Btn, Heading, Img, Prose, Section, Tag } from '../components/ui';
+import { Async, BackLink, Btn, Filter, Heading, Img, Prose, Section, Tag } from '../components/ui';
 
 /** "5 – 20 June 2026"; a one-day upcoming event also shows its time. Cairo time. */
 export function fmtDates(e: Pick<EventItem, 'startsAt' | 'endsAt' | 'status'>, lang: Lang) {
@@ -26,21 +27,17 @@ export function Events() {
         <>
           {/* A filter only helps when there are both kinds */}
           {new Set(list.map((e) => e.status)).size > 1 && (
-            <div className="flex gap-2 mb-8 md:mb-10" role="group" aria-label={ar ? 'تصفية الفعاليات' : 'Filter events'}>
-              {(['all', 'upcoming', 'past'] as const).map((k) => (
-                <button key={k} aria-pressed={filter === k} onClick={() => setFilter(k)}
-                  className={`px-4 min-h-11 text-sm border transition-colors ${filter === k ? 'bg-charcoal text-ivory border-charcoal' : 'border-sand hover:border-bronze'}`}>{t[k]}</button>
-              ))}
-            </div>
+            <Filter label={ar ? 'تصفية الفعاليات' : 'Filter events'} value={filter} onChange={setFilter} options={[['all', t.all], ['upcoming', t.upcoming], ['past', t.past]]} />
           )}
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
+          <div className="grid lg:grid-cols-2 gap-5 md:gap-6">
             {list.filter((e) => filter === 'all' || e.status === filter).map((e) => (
-              <Link key={e.slug} to={`/events/${e.slug}`} className="group border border-sand/70 hover:border-bronze transition-colors">
-                {e.imageUrl && <Img src={e.imageUrl} alt="" className="w-full aspect-[4/3] object-cover object-top" />}
-                <div className="p-5 md:p-6">
-                  <div className="flex gap-2"><Tag tone={e.status === 'upcoming' ? 'bronze' : 'sage'}>{e.status === 'upcoming' ? (ar ? 'قادمة' : 'Upcoming') : (ar ? 'سابقة' : 'Past')}</Tag><Tag>{tr(e.kind)}</Tag></div>
+              <Link key={e.slug} to={`/events/${e.slug}`} className="group grid grid-cols-[2fr_3fr] overflow-hidden rounded-2xl bg-ivory border border-sand/70 hover:border-bronze transition-colors">
+                {e.imageUrl && <Img src={e.imageUrl} alt="" sizes="(min-width: 1024px) 20vw, 40vw" className="w-full h-full max-h-80 object-cover object-top" />}
+                <div className="p-4 sm:p-6">
+                  <div className="flex flex-wrap gap-2"><Tag tone={e.status === 'upcoming' ? 'bronze' : 'sage'}>{e.status === 'upcoming' ? (ar ? 'قادمة' : 'Upcoming') : (ar ? 'سابقة' : 'Past')}</Tag><Tag>{tr(e.kind)}</Tag></div>
                   <h2 className="mt-4 text-xl leading-snug group-hover:text-bronzedk transition-colors">{tr(e.title)}</h2>
                   {e.startsAt && <p className="mt-2 text-sm text-sage">{fmtDates(e, lang)}</p>}
+                  {e.summary && <p className="mt-3 text-[15px] leading-relaxed text-charcoal/75 line-clamp-3">{tr(e.summary)}</p>}
                 </div>
               </Link>
             ))}
@@ -54,6 +51,7 @@ export function Events() {
 export function EventDetail({ slug }: { slug: string }) {
   const { lang, t, ar, tr } = useLang();
   const event = useApi(() => api.event(slug), [slug]);
+  usePageTitle(tr(event.data?.title));
   const facts = (e: EventItem) => ([
     [ar ? 'الموعد' : 'Date', fmtDates(e, lang)],
     [ar ? 'المكان' : 'Venue', tr(e.venue)],
@@ -61,11 +59,11 @@ export function EventDetail({ slug }: { slug: string }) {
   ]).filter(([, v]) => v);
   return (
     <div className="fade"><Section tight>
-      <BackLink to="/events" />
+      <BackLink to="/events">{ar ? 'كل الفعاليات' : 'All events'}</BackLink>
       <div className="mt-6">
         <Async state={event} skeleton={1}>{(e) => (
           <div className="grid lg:grid-cols-12 gap-8 lg:gap-14">
-            {e.imageUrl && <div className="lg:col-span-5 lg:order-2"><Img src={e.imageUrl} alt={tr(e.title)} eager sizes="(min-width: 1024px) 40vw, 100vw" className="w-full max-w-md lg:max-w-none h-auto" /></div>}
+            {e.imageUrl && <div className="lg:col-span-5 lg:order-2"><Img src={e.imageUrl} alt={tr(e.title)} eager sizes="(min-width: 1024px) 40vw, 100vw" className="w-full max-w-52 lg:max-w-none h-auto rounded-2xl" /></div>}
             <div className="lg:col-span-7">
               <Tag tone="bronze">{tr(e.kind)}</Tag>
               <div className="mt-4"><Heading as="h1" ar={e.title.ar} en={e.title.en} /></div>

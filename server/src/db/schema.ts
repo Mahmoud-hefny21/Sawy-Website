@@ -1,3 +1,6 @@
+/** SQL test on an events row: announced as upcoming and not over yet (no date yet counts as upcoming). */
+export const IS_UPCOMING = `(status = 'upcoming' AND COALESCE(ends_at, starts_at, 'infinity') >= now())`;
+
 // Database schema for Neon (PostgreSQL). Idempotent: safe to run repeatedly.
 // Bilingual fields are stored as JSONB: {"ar": "...", "en": "..."}.
 export const SCHEMA_SQL = /* sql */ `

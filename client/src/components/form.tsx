@@ -5,7 +5,7 @@ import { ApiError } from '../lib/api';
 export const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
 export const isPhone = (v: string) => /^[+\d][\d\s-]{6,24}$/.test(v.trim());
 
-export const inputCls = (error?: string) => `w-full bg-transparent border px-4 py-3 focus:border-bronze outline-none ${error ? 'border-red-700' : 'border-charcoal/30'}`;
+export const inputCls = (error?: string) => `w-full rounded-lg bg-ivory border px-4 py-3 focus:border-bronze focus:ring-3 focus:ring-gold/35 outline-none transition-shadow ${error ? 'border-red-700' : 'border-charcoal/45'}`;
 export const aria = (id: string, error?: string) => ({ id: `f-${id}`, 'aria-invalid': !!error, 'aria-describedby': error ? `e-${id}` : undefined });
 
 export const ErrMsg = ({ id, error }: { id: string; error?: string }) => (error ? <p id={`e-${id}`} className="text-sm text-red-800 mt-1.5">{error}</p> : null);

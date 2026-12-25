@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLang } from '../lib/i18n';
+import { num, useLang } from '../lib/i18n';
 import { sized } from '../lib/media';
 import type { GalleryItem } from '../lib/types';
-import { Img } from './ui';
+import { Btn, Img } from './ui';
 
 const Play = () => (
   <span className="absolute inset-0 grid place-items-center" aria-hidden="true">
-    <span className="w-14 h-14 rounded-full bg-charcoal/75 grid place-items-center"><svg width="20" height="20" viewBox="0 0 24 24" fill="#F6F2E9"><path d="M8 5v14l11-7z" /></svg></span>
+    <span className="w-14 h-14 rounded-full bg-charcoal/75 grid place-items-center"><svg width="20" height="20" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M8 5v14l11-7z" /></svg></span>
   </span>
 );
 
-/** Photos and videos that open full screen. `uniform` = equal 4:3 tiles (people); otherwise each keeps its own shape (drawings). */
-export function Gallery({ items, uniform = false }: { items: GalleryItem[]; uniform?: boolean }) {
-  const { ar, tr } = useLang();
+/** Photos and videos that open full screen. `uniform` = equal 4:3 tiles that keep the top, where the faces are (people); otherwise each keeps its own shape (drawings). `first` = how many show before "show all" (four on smaller screens). */
+export function Gallery({ items, uniform = false, first }: { items: GalleryItem[]; uniform?: boolean; first?: number }) {
+  const { lang, ar, tr } = useLang();
+  const [all, setAll] = useState(!first || items.length <= first);
   const [open, setOpen] = useState<number | null>(null);
   const ref = useRef<HTMLDialogElement>(null);
   const item = open == null ? null : items[open];
@@ -23,13 +24,13 @@ export function Gallery({ items, uniform = false }: { items: GalleryItem[]; unif
   const ctl = 'h-12 min-w-12 px-4 grid place-items-center text-sm text-ivory/80 hover:text-ivory hover:bg-ivory/10 transition-colors';
   return (
     <>
-      <ul className={uniform ? 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3' : 'columns-1 sm:columns-2 lg:columns-3 gap-5'}>
-        {items.map((g, i) => (
-          <li key={g.id} className={uniform ? '' : 'mb-7 break-inside-avoid'}>
+      <ul className={uniform ? 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3' : 'columns-2 lg:columns-3 gap-3 sm:gap-5'}>
+        {(all ? items : items.slice(0, first)).map((g, i) => (
+          <li key={g.id} className={`${!all && i > 3 ? 'max-lg:hidden' : ''} ${uniform ? '' : 'mb-5 sm:mb-7 break-inside-avoid'}`}>
             <button type="button" onClick={() => setOpen(i)} className="group block w-full text-start" aria-label={`${ar ? 'تكبير' : 'Enlarge'}: ${tr(g.caption)}`}>
-              <span className="relative block overflow-hidden bg-sand/20">
-                <Img src={g.imageUrl} alt={tr(g.caption)} sizes={uniform ? '(min-width: 1024px) 25vw, 50vw' : '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw'}
-                  className={`w-full ${uniform ? 'aspect-[4/3] object-cover' : 'min-h-32'}`} />
+              <span className="relative block overflow-hidden rounded-xl bg-sand/20">
+                <Img src={g.imageUrl} alt={tr(g.caption)} sizes={uniform ? '(min-width: 1024px) 25vw, 50vw' : '(min-width: 1024px) 33vw, 50vw'}
+                  className={`w-full ${uniform ? 'aspect-[4/3] object-cover object-top' : 'min-h-32'}`} />
                 {g.videoUrl && <Play />}
               </span>
               {!uniform && g.caption && <span className="block mt-2.5 text-sm leading-relaxed text-charcoal/75 group-hover:text-bronzedk">{tr(g.caption)}</span>}
@@ -37,6 +38,7 @@ export function Gallery({ items, uniform = false }: { items: GalleryItem[]; unif
           </li>
         ))}
       </ul>
+      {!all && <Btn variant="outline" className="mt-4" onClick={() => setAll(true)}>{ar ? `كل الصور (${num(items.length, lang)})` : `All ${items.length} photos`}</Btn>}
       <dialog ref={ref} className="viewer" aria-label={ar ? 'عارض الصور' : 'Photo viewer'} onClose={() => setOpen(null)}
         onKeyDown={(e) => { if (e.key === 'ArrowLeft') step(ar ? 1 : -1); if (e.key === 'ArrowRight') step(ar ? -1 : 1); }}>
         {item && (

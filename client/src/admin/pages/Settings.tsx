@@ -1,11 +1,12 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useLang } from '../../lib/i18n';
-import type { ApiError } from '../../lib/api';
+import { useApi, type ApiError } from '../../lib/api';
 import { withDefaults } from '../../lib/settings';
-import { adminApi, type Settings } from '../api';
+import type { Settings } from '../../lib/types';
+import { adminApi } from '../api';
 import {
   AboutItemsEditor, Badge, Button, Card, emptyI18n, ErrorBox, errorText, I18nInput, inputCls, Loading, PageHeader, RowsEditor, SaveBar,
-  TextInput, UploadField, useDraft, useL, useLoad, useToast, useUnsavedWarning,
+  TextInput, UploadField, useDraft, useL, useToast, useUnsavedWarning,
 } from '../kit';
 
 type Key = keyof Settings;
@@ -40,7 +41,7 @@ function Account() {
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
-  const config = useLoad(() => adminApi.config());
+  const config = useApi(() => adminApi.config());
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setError(undefined);
     if (next.length < 10) return setError(L('كلمة المرور الجديدة ١٠ أحرف على الأقل.', 'The new password must be at least 10 characters.'));
@@ -78,7 +79,7 @@ function Account() {
 export default function SettingsPage() {
   const L = useL();
   const [tab, setTab] = useState<Tab>('academy');
-  const s = useLoad(() => adminApi.settings());
+  const s = useApi(() => adminApi.settings());
   // Memoised so each group's draft isn't reset on every render
   const data = useMemo<Settings | undefined>(() => s.data && withDefaults(s.data), [s.data]);
   if (s.loading && !s.data) return <Loading />;
@@ -159,7 +160,7 @@ export default function SettingsPage() {
         <Group k="home" initial={data.home}>{(v, set) => (
           <div className="space-y-5">
             <Card title={L('مجالات العمل', 'Areas of work')}>
-              <RowsEditor label={L('تظهر أسفل مقدمة الصفحة الرئيسية', 'Shown under the homepage introduction')} rows={v.expertise} onChange={(x) => set('expertise', x)} addLabel={L('إضافة مجال', 'Add area')} blank={() => ({ title: emptyI18n(), text: emptyI18n() })}
+              <RowsEditor label={L('تظهر عناوينها في قسم "من يدرّس لك"', 'Their titles appear under "Who teaches you"')} rows={v.expertise} onChange={(x) => set('expertise', x)} addLabel={L('إضافة مجال', 'Add area')} blank={() => ({ title: emptyI18n(), text: emptyI18n() })}
                 render={(r, setR) => (
                   <div className="space-y-3">
                     <I18nInput label={L('العنوان', 'Title')} value={r.title} onChange={(x) => setR({ ...r, title: x })} />

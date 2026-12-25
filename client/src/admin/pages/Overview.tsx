@@ -1,7 +1,8 @@
 import { Link } from '../../lib/router';
 import { useLang } from '../../lib/i18n';
+import { useApi } from '../../lib/api';
 import { adminApi } from '../api';
-import { Badge, Card, EmptyState, ErrorBox, fmtDateTime, Loading, PageHeader, useL, useLoad } from '../kit';
+import { Badge, Card, EmptyState, ErrorBox, fmtDateTime, Loading, PageHeader, useL } from '../kit';
 import { STATUS_LABEL, STATUS_TONE, topicLabel } from './Inquiries';
 
 const MISSING: Record<string, [string, string]> = {
@@ -12,7 +13,7 @@ const MISSING: Record<string, [string, string]> = {
 export default function Overview() {
   const L = useL();
   const { ar, lang } = useLang();
-  const o = useLoad(() => adminApi.overview());
+  const o = useApi(() => adminApi.overview());
   if (o.loading && !o.data) return <Loading />;
   if (o.error || !o.data) return <ErrorBox error={o.error} retry={o.reload} />;
   const d = o.data;

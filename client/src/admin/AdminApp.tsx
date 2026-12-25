@@ -167,7 +167,7 @@ export default function AdminApp() {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const check = () => adminApi.me().then(setMe, () => setMe(null));
   useEffect(() => { check(); setUnauthorizedHandler(() => setMe(null)); }, []);
-  useEffect(() => { document.title = `${L('لوحة التحكم', 'Dashboard')} — Mohamed Elsawy`; });
+  useEffect(() => { document.title = `${L('لوحة التحكم', 'Dashboard')} | SAWI Academy`; });
   useEffect(() => {
     // Keep search engines out of the dashboard
     const m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex,nofollow';

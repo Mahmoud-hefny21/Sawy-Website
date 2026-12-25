@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useLang } from '../../lib/i18n';
-import type { ApiError } from '../../lib/api';
-import { adminApi, type AdminResearch, type ResearchType } from '../api';
-import { Badge, Button, Card, EmptyState, emptyI18n, ErrorBox, errorText, I18nInput, Loading, PageHeader, Select, TextInput, Toggle, useConfirm, useL, useLoad, useToast } from '../kit';
+import { useApi, type ApiError } from '../../lib/api';
+import { adminApi, type AdminResearch } from '../api';
+import type { ResearchType } from '../../lib/types';
+import { Badge, Button, Card, EmptyState, emptyI18n, ErrorBox, errorText, I18nInput, Loading, PageHeader, Select, TextInput, Toggle, useConfirm, useL, useToast } from '../kit';
 
 const TYPES: Array<{ type: ResearchType; ar: string; en: string; col2: [string, string]; col3: [string, string] }> = [
   { type: 'teaching', ar: 'التدريس الجامعي', en: 'University Teaching', col2: ['الجامعة', 'University'], col3: ['المرحلة', 'Level'] },
@@ -68,7 +69,7 @@ export default function Research() {
   const confirm = useConfirm();
   const [tab, setTab] = useState<ResearchType>('publication');
   const [editing, setEditing] = useState<AdminResearch | null>(null);
-  const list = useLoad(() => adminApi.research.list());
+  const list = useApi(() => adminApi.research.list());
   if (list.loading && !list.data) return <Loading />;
   if (list.error || !list.data) return <ErrorBox error={list.error} retry={list.reload} />;
   const items = list.data.filter((r) => r.type === tab);

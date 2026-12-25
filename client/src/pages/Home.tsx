@@ -1,111 +1,100 @@
+import { useState } from 'react';
 import { api, useApi } from '../lib/api';
 import { Link } from '../lib/router';
-import { num, useLang } from '../lib/i18n';
+import { useLang } from '../lib/i18n';
 import { useSettings } from '../lib/settings';
-import { sized, srcSet } from '../lib/media';
-import { Async, Btn, Heading, Img, Section } from '../components/ui';
-import { ConsultCard, ProductCard, Steps } from '../components/cards';
+import { Async, Btn, Figure, Geo, Heading, Img, LogoGold, Section, Tabs, TextLink } from '../components/ui';
+import { Chevron, Steps } from '../components/cards';
 import { Gallery } from '../components/Gallery';
 import { fmtDates } from './Events';
 
-const TextLink = ({ to, children }: { to: string; children: string }) =>
-  <Link to={to} className="inline-block py-1 text-bronzedk border-b border-bronze/50 hover:border-bronzedk">{children}</Link>;
+const PORTRAIT = 'https://res.cloudinary.com/dksecydgj/image/upload/elsawy/site/portrait-bw.jpg';
 
+/** The homepage only introduces: every subject has its own page or tab, and each link opens it. */
 export default function Home() {
   const { lang, t, ar, tr } = useLang();
   const { profile, home, diploma, academy } = useSettings().settings;
   const courses = useApi(() => api.courses());
-  const consults = useApi(() => api.consultations());
   const events = useApi(() => api.events());
   const products = useApi(() => api.products());
-  const research = useApi(() => api.research());
   const gallery = useApi(() => api.gallery());
+  const [tab, setTab] = useState('teacher');
 
   const by = (p: string) => courses.data?.filter((c) => c.program === p) ?? [];
   const noor = by('noor-maknoon')[0], bio = by('biogeometry'), dip = by('wisdom-code');
   const upcoming = events.data?.filter((e) => e.status === 'upcoming') ?? [];
-  // The first three architecture photos are the sequence: drawing, model, building
-  const steps = gallery.data?.filter((g) => g.album === 'architecture').slice(0, 3) ?? [];
-  const people = gallery.data?.filter((g) => g.album === 'courses').slice(0, 4) ?? [];
-  const papers = research.data?.filter((r) => r.type === 'publication') ?? [];
-  const withAbstract = papers.filter((r) => r.summary).slice(0, 4);
+  const album = (a: string) => gallery.data?.filter((g) => g.album === a) ?? [];
+  // Photos that aren't already on a course card
+  const people = album('courses').filter((g) => !courses.data?.some((c) => c.imageUrl === g.imageUrl)).slice(0, 4);
+
+  const programmes = [
+    noor && { to: `/academy#${noor.slug}`, program: noor.program, n: noor.syllabus.length, title: tr(noor.title).split(':')[0], kind: ar ? 'كورس قصير' : 'Short course', },
+    bio.length > 0 && { to: '/academy#biogeometry', program: bio[0].program, n: bio.length, title: ar ? 'البايوجيومتري' : 'BioGeometry', kind: ar ? 'كورسات متدرجة' : 'Courses in levels', },
+    dip.length > 0 && { to: '/academy#diploma', program: dip[0].program, n: dip.length, title: tr(diploma.title), kind: ar ? 'برنامج كامل' : 'Full programme', },
+  ].filter((x) => !!x);
+  const tabs = [
+    tr(profile.heroIntro) && ['teacher', ar ? 'من يدرّس لك' : 'Who teaches you'],
+    academy.steps.length > 0 && ['steps', ar ? 'كيف تسجّل' : 'How to register'],
+    people.length > 0 && ['photos', ar ? 'من كورساتنا' : 'From our courses'],
+    ['more', ar ? 'أيضًا عندنا' : 'Also here'],
+  ].filter((x): x is [string, string] => !!x);
+  const active = tabs.some(([id]) => id === tab) ? tab : tabs[0][0];
+  const more = [
+    { to: '/consultations', title: ar ? 'الاستشارات' : 'Consultations', text: ar ? 'لبيتك أو مشروعك أو لنفسك' : 'For your home, project or self', image: null },
+    { to: '/shop', title: ar ? 'الكتب' : 'Books', text: ar ? 'مؤلفات د. الصاوي' : 'Written by Dr Elsawy', image: products.data?.[0]?.imageUrl },
+    { to: '/academic', title: ar ? 'الأبحاث' : 'Research', text: ar ? 'ملخصات الأبحاث المنشورة' : 'Abstracts of published papers', image: home.researchImageUrl },
+    { to: '/architecture', title: ar ? 'العمارة' : 'Architecture', text: ar ? 'من الرسم إلى الشارع' : 'From drawing to street', image: album('architecture')[2]?.imageUrl },
+  ];
 
   return (
-    <div>
-      {/* Hero: exactly one screen on every device; the portrait fills the side from desktop up */}
-      <section className={`relative overflow-hidden min-h-[calc(100svh-5rem)] flex flex-col lg:flex-row lg:items-stretch bg-ivory ${profile.portraitUrl ? '' : 'justify-center'}`}>
-        {profile.portraitUrl && (
-          <div className="relative flex-1 min-h-[180px] lg:order-2 lg:flex-none lg:w-[42%]">
-            <img src={sized(profile.portraitUrl, 1200)} srcSet={srcSet(profile.portraitUrl)} sizes="(min-width: 1024px) 42vw, 100vw" alt={t.name} fetchPriority="high"
-              className="absolute inset-0 w-full h-full object-cover object-[50%_22%] lg:object-[50%_30%]" />
+    <>
+      {/* Exactly the first screen on every device: the photo takes whatever height the text and buttons leave */}
+      <section className="relative isolate overflow-hidden bg-charcoal text-ivory min-h-[calc(100svh-5rem-1px)] flex flex-col lg:grid lg:grid-cols-[1fr_1.15fr]">
+        {/* Black in the portrait turns into the midnight ground ("lighten"), so it needs no frame. No transform or z-index on its parents: they would stop the blending */}
+        <div className="relative flex-[99_1_0%] min-h-26 max-lg:max-h-[118vw] lg:order-2">
+          <div className="absolute inset-0 flex justify-center">
+            <div className="relative h-full aspect-[912/1280]">
+              <span className="absolute left-1/2 top-[38%] w-[150%] -translate-1/2 pointer-events-none"><Geo className="halo w-full text-gold/70" /></span>
+              <Img src={PORTRAIT} eager alt={t.name} sizes="(min-width: 1024px) 45vw, 80vw" className="relative w-full h-full object-cover mix-blend-lighten" />
+            </div>
           </div>
-        )}
-        <div className="fade bg-ivory lg:flex-1 flex items-center px-5 sm:px-8 lg:px-16 py-8 sm:py-10 lg:py-16">
-          <div className="w-full max-w-xl mx-auto text-center lg:text-start">
-            <h1 className="h-display text-[2.35rem] sm:text-6xl lg:text-[4.25rem] leading-[1.15]">{tr(academy.name)}</h1>
-            <p className="mt-2 sm:mt-4 text-bronzedk sm:text-xl">{ar ? `مع ${t.name}` : `with ${t.name}`}</p>
-            <p className="mt-4 sm:mt-7 text-[15px] leading-[1.7] sm:text-lg sm:leading-relaxed text-charcoal/80">{tr(academy.intro)}</p>
-            <div className="mt-6 sm:mt-10 grid grid-cols-2 sm:flex sm:justify-center lg:justify-start gap-3">
-              <Btn to="/book" className="max-sm:!px-3">{t.enrol}</Btn>
-              <Btn to="/academy" variant="outline" className="max-sm:!px-3">{t.explore}</Btn>
+          <span className="absolute inset-x-0 bottom-0 h-1/4 bg-linear-to-t from-charcoal to-transparent" />
+        </div>
+        <div className="fade relative max-lg:grow flex items-center px-5 sm:px-8 lg:pe-8 lg:ps-[max(4rem,calc((100vw-72rem)/2))] pt-4 pb-7 sm:pb-12 lg:py-14">
+          <div className="w-full max-w-xl">
+            <LogoGold className="hidden lg:block w-28 mb-6" />
+            <h1 className="font-wordmark font-medium text-[2.6rem] sm:text-6xl xl:text-7xl leading-[1.15]">{tr(academy.name)}</h1>
+            <p className="mt-1 sm:mt-3 text-gold sm:text-xl">{ar ? `مع ${t.name}` : `with ${t.name}`}</p>
+            <p className="mt-4 sm:mt-6 leading-relaxed sm:text-lg text-ivory/85">{tr(academy.intro)}</p>
+            <div className="mt-6 sm:mt-8 grid grid-cols-2 sm:flex gap-3">
+              <Btn to="/book" variant="gold">{t.enrol}</Btn>
+              <Btn to="/academy" variant="ghost">{t.explore}</Btn>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Academy */}
       <Section>
-        <Heading ar="برامج الأكاديمية" en="Programmes" />
-        <Async state={courses} skeleton={3}>{() => (
-          <div className="space-y-14 md:space-y-20">
-            {noor && (
-              <div className="grid md:grid-cols-12 gap-6 md:gap-12 items-center">
-                {noor.imageUrl && <Link to={`/courses/${noor.slug}`} tabIndex={-1} aria-hidden="true" className="md:col-span-7"><Img src={noor.imageUrl} sizes="(min-width: 768px) 55vw, 100vw" className="w-full aspect-[4/3] object-cover" /></Link>}
-                <div className="md:col-span-5">
-                  <h3 className="text-2xl md:text-3xl leading-snug">{tr(noor.title)}</h3>
-                  <p className="mt-4 leading-relaxed text-charcoal/80">{tr(noor.overview).split(/\n{2,}/)[0]}</p>
-                  <div className="mt-6"><Btn to={`/courses/${noor.slug}`}>{ar ? 'تفاصيل الكورس' : 'See the course'}</Btn></div>
-                </div>
-              </div>
-            )}
-            <div className="grid md:grid-cols-12 gap-10 md:gap-12">
-              {bio.length > 0 && (
-                <div className="md:col-span-5">
-                  <h3 className="text-2xl md:text-3xl">{ar ? 'البايوجيومتري' : 'BioGeometry'}</h3>
-                  <ol className="mt-5 border-t border-sand">
-                    {bio.map((b) => (
-                      <li key={b.slug}><Link to={`/courses/${b.slug}`} className="group block py-4 border-b border-sand">
-                        <span className="text-sm text-bronzedk">{tr(b.level)}{b.hours != null && <span className="text-sage">{ar ? '، ' : ', '}{num(b.hours, lang)} {t.hours}</span>}</span>
-                        <span className="block mt-1 text-lg leading-snug group-hover:text-bronzedk">{tr(b.title)}</span>
-                      </Link></li>
-                    ))}
-                  </ol>
-                </div>
-              )}
-              {dip.length > 0 && (
-                <div className="md:col-span-7">
-                  <h3 className="text-2xl md:text-3xl">{tr(diploma.title)}</h3>
-                  <div className="mt-5 grid sm:grid-cols-2 gap-x-8">
-                    {[...new Set(dip.map((c) => c.semester))].map((s) => (
-                      <div key={s} className="border-t border-sand py-4">
-                        <p className="text-sm text-bronzedk">{t.semester} {num(s ?? '', lang)}</p>
-                        <ul className="mt-1.5">
-                          {dip.filter((c) => c.semester === s).map((c) => <li key={c.slug}><Link to={`/courses/${c.slug}`} className="block py-1 text-[15px] hover:text-bronzedk">{tr(c.title)}</Link></li>)}
-                        </ul>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="mt-3"><TextLink to="/academy#diploma">{ar ? 'نظام الدبلومة ومشروع التخرج' : 'How the diploma works'}</TextLink></div>
-                </div>
-              )}
-            </div>
-          </div>
+        <Heading ar="اختر برنامجك" en="Choose your programme" className="mb-2 md:mb-6" />
+        <Async state={courses}>{() => (
+          <ul className="max-md:divide-y divide-sand grid md:grid-cols-3 md:gap-8">
+            {programmes.map((p) => (
+              <li key={p.to}><Link to={p.to} className="group flex md:flex-col items-center md:text-center gap-5 md:gap-6 py-4 md:py-6">
+                <Figure program={p.program} n={p.n} className="w-20 md:w-52 lg:w-60 max-md:[stroke-width:4] md:[stroke-width:1.5] shrink-0 text-bronze transition-transform duration-700 motion-safe:group-hover:rotate-12" />
+                <span className="flex-1">
+                  <span className="block h-display text-xl md:text-2xl leading-snug group-hover:text-bronzedk transition-colors">{p.title}</span>
+                  <span className="block mt-1 text-sage">{p.kind}</span>
+                </span>
+                <span className="md:hidden"><Chevron /></span>
+              </Link></li>
+            ))}
+          </ul>
         )}</Async>
       </Section>
 
       {upcoming.length > 0 && (
-        <Section>
-          <Heading ar="الفعاليات القادمة" en="Upcoming events" />
+        <Section flush>
+          <Heading ar="الفعاليات القادمة" en="Upcoming events" className="mb-4" />
           <ul className="border-t border-sand">
             {upcoming.map((e) => (
               <li key={e.slug}><Link to={`/events/${e.slug}`} className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-6 py-4 border-b border-sand hover:text-bronzedk">
@@ -116,109 +105,41 @@ export default function Home() {
         </Section>
       )}
 
-      {academy.steps.length > 0 && (
-        <Section className="bg-sand/30">
-          <div className="flex flex-wrap items-end justify-between gap-4 mb-8 md:mb-12">
-            <Heading ar="كيف تسجّل" en="How to register" className="mb-0" />
-            <Btn to="/book">{t.enrol}</Btn>
-          </div>
-          <Steps />
-        </Section>
-      )}
-
-      <Section>
-        <Heading ar="الاستشارات" en="Consultations" />
-        <Async state={consults}>{(list) => <div className="grid md:grid-cols-3 gap-10">{list.map((c) => <ConsultCard key={c.slug} c={c} />)}</div>}</Async>
+      <Section className="bg-sand/25">
+        <Tabs label={ar ? 'عن الأكاديمية' : 'About the academy'} tabs={tabs} active={active} onChange={setTab}>
+          {active === 'teacher' && (
+            <div className="grid grid-cols-[1fr_2fr] md:grid-cols-[14rem_1fr] gap-x-4 gap-y-4 md:gap-x-10 items-center">
+              {profile.portraitUrl && <Img src={profile.portraitUrl} alt="" sizes="(min-width: 768px) 14rem, 33vw" className="md:row-span-2 w-full aspect-[4/5] object-cover object-top rounded-2xl" />}
+              <div className={profile.portraitUrl ? 'md:self-end' : 'col-span-full'}>
+                <h2 className="h-display text-2xl md:text-3xl">{t.name}</h2>
+                {home.expertise.length > 0 && <p className="mt-2 text-sm md:text-base leading-relaxed text-sage">{home.expertise.map((x) => tr(x.title)).join(ar ? '، ' : ', ')}</p>}
+              </div>
+              <div className={profile.portraitUrl ? 'max-md:col-span-full md:self-start' : 'col-span-full'}>
+                <p className="md:text-lg leading-relaxed max-w-[60ch]">{tr(profile.heroIntro)}</p>
+                <TextLink to="/about" className="mt-3">{ar ? 'السيرة الكاملة' : 'Full profile'}</TextLink>
+              </div>
+            </div>
+          )}
+          {active === 'steps' && <><Steps /><Btn to="/book" className="mt-7">{t.enrol}</Btn></>}
+          {active === 'more' && (
+            <ul className="grid md:grid-cols-2 gap-x-10 -mt-3 max-md:divide-y divide-sand">
+              {more.map((m) => (
+                <li key={m.to} className="md:border-b border-sand"><Link to={m.to} className="group flex items-center gap-4 py-3 md:py-4">
+                  <span className="grid place-items-center w-16 h-16 md:w-20 md:h-20 shrink-0 overflow-hidden rounded-xl bg-charcoal">
+                    {m.image ? <Img src={m.image} sizes="5rem" className="w-full h-full object-cover" /> : <Geo className="w-4/5 text-gold" />}
+                  </span>
+                  <span className="flex-1">
+                    <span className="block text-lg leading-snug group-hover:text-bronzedk transition-colors">{m.title}</span>
+                    <span className="block text-sm text-charcoal/75">{m.text}</span>
+                  </span>
+                  <Chevron />
+                </Link></li>
+              ))}
+            </ul>
+          )}
+          {active === 'photos' && <><Gallery items={people} uniform /><TextLink to="/academy#photos" className="mt-4">{ar ? 'كل الصور' : 'All photos'}</TextLink></>}
+        </Tabs>
       </Section>
-
-      {home.expertise.length > 0 && (
-        <Section className="bg-charcoal text-ivory">
-          <div className="grid lg:grid-cols-12 gap-x-12 gap-y-6 mb-10 md:mb-14">
-            <Heading ar="من يدرّس لك" en="Who teaches you" light className="lg:col-span-5 mb-0" />
-            <div className="lg:col-span-7">
-              <p className="text-lg leading-relaxed text-ivory/85 max-w-[60ch]">{tr(profile.heroIntro)}</p>
-              <Link to="/about" className="inline-block mt-4 py-1 text-sand border-b border-sand/50 hover:border-sand">{ar ? 'السيرة الكاملة للدكتور محمد الصاوي' : 'Dr Mohamed Elsawy’s full profile'}</Link>
-            </div>
-          </div>
-          <dl className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10">
-            {home.expertise.map((x, i) => (
-              <div key={i}>
-                <dt className="text-xl text-sand">{tr(x.title)}</dt>
-                <dd className="mt-3 text-[15px] leading-relaxed text-ivory/75">{tr(x.text)}</dd>
-              </div>
-            ))}
-          </dl>
-        </Section>
-      )}
-
-      {people.length > 0 && (
-        <Section className="border-t border-sand/60">
-          <h2 className="text-xl mb-5">{ar ? 'من ختام الكورسات' : 'At the end of our courses'}</h2>
-          <Gallery items={people} uniform />
-          <div className="mt-5"><TextLink to="/academy#photos">{ar ? 'كل صور المشاركين' : 'All participant photos'}</TextLink></div>
-        </Section>
-      )}
-
-      {/* Research */}
-      {withAbstract.length > 0 && (
-        <section className="bg-[#030303] text-ivory">
-          <div className="max-w-7xl mx-auto grid lg:grid-cols-12 items-stretch">
-            {home.researchImageUrl && (
-              <div className="lg:col-span-5 relative h-[70vw] max-h-[480px] lg:h-auto lg:max-h-none">
-                <Img src={home.researchImageUrl} alt={t.name} sizes="(min-width: 1024px) 42vw, 100vw" className="absolute inset-0 w-full h-full object-contain lg:object-cover" />
-              </div>
-            )}
-            <div className="lg:col-span-7 px-5 sm:px-8 lg:px-14 py-12 md:py-20">
-              <Heading ar="الأبحاث" en="Research" light className="mb-4" />
-              <p className="text-ivory/75 leading-relaxed max-w-[58ch]">{tr(home.researchIntro)}</p>
-              <ul className="mt-8 border-t border-ivory/20">
-                {withAbstract.map((r) => (
-                  <li key={r.id}>
-                    <Link to={`/research/${r.id}`} className="block py-4 border-b border-ivory/20 hover:text-sand transition-colors">
-                      <span className="block leading-snug">{tr(r.title)}</span>
-                      <span className="block mt-1.5 text-sm text-ivory/55">{[tr(r.col2), num(tr(r.col3), lang)].filter(Boolean).join(ar ? '، ' : ', ')}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-8"><Btn to="/academic" variant="bronze">{ar ? `كل الأبحاث (${num(papers.length, lang)})` : `All ${papers.length} papers`}</Btn></div>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* Books */}
-      {!!products.data?.length && (
-        <Section className="bg-sand/30">
-          <Heading ar="الكتب" en="Books" />
-          <div className="grid md:grid-cols-2 gap-10 lg:gap-16">
-            {products.data.slice(0, 2).map((p) => <ProductCard key={p.slug} p={p} />)}
-          </div>
-        </Section>
-      )}
-
-      {/* Architecture: the same building as a drawing, a model and a place */}
-      {steps.length === 3 && (
-        <Section>
-          <div className="grid lg:grid-cols-12 gap-x-12 items-end mb-8 md:mb-12">
-            <Heading ar="من الرسم إلى الشارع" en="From drawing to street" className="lg:col-span-5 mb-4 lg:mb-0" />
-            <p className="lg:col-span-7 leading-relaxed text-charcoal/80 max-w-[62ch]">{tr(home.architectureIntro)}</p>
-          </div>
-          <ol className="grid gap-6 md:grid-cols-[3fr_4fr_6fr] md:gap-4 lg:gap-6 md:items-end">
-            {steps.map((s, i) => (
-              <li key={s.id}>
-                <Link to="/architecture" className="group block">
-                  <Img src={s.imageUrl} alt="" sizes="(min-width: 768px) 45vw, 100vw"
-                    className={`w-full object-cover ${['aspect-[4/3] md:aspect-[3/4] object-top bg-white', 'aspect-[4/3] md:aspect-[4/5] bg-white', 'aspect-[4/3] md:aspect-[1/1]'][i]}`} />
-                  <p className="mt-3 text-sm text-charcoal/75 group-hover:text-bronzedk md:min-h-12">{tr(s.caption)}</p>
-                </Link>
-              </li>
-            ))}
-          </ol>
-          <div className="mt-8"><Btn to="/architecture" variant="outline">{ar ? 'شاهد الأعمال المعمارية' : 'See the architecture work'}</Btn></div>
-        </Section>
-      )}
-
-    </div>
+    </>
   );
 }

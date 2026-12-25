@@ -1,53 +1,45 @@
-import { useEffect } from 'react';
 import { api, useApi } from '../lib/api';
-import { useRouter } from '../lib/router';
+import { useHashTab } from '../lib/router';
 import { useLang } from '../lib/i18n';
-import { Async, BasisTag, Btn, Bullets, Heading, Notice, Section } from '../components/ui';
+import type { Consultation } from '../lib/types';
+import { Async, BasisTag, Btn, Bullets, Fold, Heading, Notice, Section, Tabs } from '../components/ui';
+
+function Services({ items }: { items: Consultation[] }) {
+  const { lang, t, ar, tr } = useLang();
+  const [active, open] = useHashTab(items.map((c) => c.slug));
+  const c = items.find((x) => x.slug === active)!;
+  return (
+    <Tabs label={ar ? 'أنواع الاستشارات' : 'Types of consultation'} tabs={items.map((x) => [x.slug, tr(x.title).replace(/^استشارات |^الاستشارات | Consultations$/, '')])} active={active} onChange={open}>
+      <div className="grid lg:grid-cols-12 gap-8 lg:gap-14">
+        <div className="lg:col-span-5">
+          <Heading ar={c.title.ar} en={c.title.en} className="mb-5" />
+          <p className="leading-relaxed">{tr(c.intro)}</p>
+          <div className="mt-5"><BasisTag basis={c.basis} /></div>
+          <div className="mt-8 flex flex-wrap gap-3 items-center">
+            <Btn to={`/book?for=${c.slug}`} className="w-full sm:w-auto">{t.book}</Btn>
+            <span className="text-sm text-sage">{c.fees ? `${ar ? 'الرسوم' : 'Fees'}: ${tr(c.fees)}` : ar ? 'تُحدد الرسوم والمدة حسب الحالة.' : 'Fees and duration depend on the case.'}</span>
+          </div>
+        </div>
+        <div className="lg:col-span-7">
+          <div className="border-t border-sand">
+            <Fold title={ar ? 'المحاور' : 'Scope'} group="service"><Bullets items={c.points[lang]} /></Fold>
+            <Fold title={ar ? 'مجالات التطبيق' : 'Application areas'} group="service"><Bullets items={c.areas[lang]} /></Fold>
+            <Fold title={ar ? 'النتائج المتوقعة' : 'Expected outcomes'} group="service"><Bullets items={c.outcomes[lang]} /></Fold>
+          </div>
+          {/* Always visible: what the method is based on, and what it is not */}
+          <div className="mt-6"><Notice tone={c.basis === 'evidence' ? 'sage' : 'bronze'}>{tr(c.note)}</Notice></div>
+        </div>
+      </div>
+    </Tabs>
+  );
+}
 
 export default function Consultations() {
-  const { lang, t, ar } = useLang();
-  const { loc } = useRouter();
   const list = useApi(() => api.consultations());
-
-  useEffect(() => {
-    if (loc.hash && list.data) document.getElementById(loc.hash)?.scrollIntoView({ behavior: 'smooth' });
-  }, [loc.hash, list.data]);
-
   return (
-    <div className="fade">
-      <Section>
-        <Heading as="h1" ar="الاستشارات" en="Consultations" />
-        <div className="grid md:grid-cols-3 gap-4 -mt-2">
-          <Notice><b>{ar ? 'قائم على الأدلة' : 'Evidence-based'}</b>{ar ? '، ' : ': '}{ar ? 'الاستشارات المعمارية والهندسية تتبع مناهج مهنية وعلمية معتمدة.' : 'Architectural & engineering consultations follow recognised professional and scientific methods.'}</Notice>
-          <div className="md:col-span-2"><Notice tone="bronze"><b>{ar ? 'تقليدي وفلسفي' : 'Traditional & philosophical'}</b>{ar ? '، ' : ': '}{ar ? 'استشارات طاقة المكان والطاقة الشخصية تستند إلى أطر تقليدية وفلسفية وروحية، وكثير من ادعاءاتها غير مُتحقَّق منه علميًا.' : 'Spatial-energy and personal-energy consultations draw on traditional, philosophical and spiritual frameworks; many of their claims are not scientifically verified.'}</Notice></div>
-        </div>
-      </Section>
-      <Async state={list}>{(items) => (
-        <>
-          {items.map((c, i) => (
-            <Section key={c.slug} id={c.slug} className={i % 2 ? 'bg-sand/20 border-y border-sand/60' : ''}>
-              <div className="grid lg:grid-cols-12 gap-10">
-                <div className="lg:col-span-5">
-                  <Heading ar={c.title.ar} en={c.title.en} />
-                  <p className="-mt-2 leading-relaxed">{c.intro[lang]}</p>
-                  <div className="mt-5"><BasisTag basis={c.basis} /></div>
-                </div>
-                <div className="lg:col-span-7 grid sm:grid-cols-2 gap-7 md:gap-8">
-                  <div className="sm:col-span-2"><h3 className="text-bronzedk mb-3">{ar ? 'المحاور' : 'Scope'}</h3><Bullets items={c.points[lang]} /></div>
-                  <div><h3 className="text-bronzedk mb-3">{ar ? 'مجالات التطبيق' : 'Application areas'}</h3><Bullets items={c.areas[lang]} /></div>
-                  <div><h3 className="text-bronzedk mb-3">{ar ? 'النتائج المتوقعة' : 'Expected outcomes'}</h3><Bullets items={c.outcomes[lang]} /></div>
-                  <div className="sm:col-span-2"><h3 className="text-bronzedk mb-3">{ar ? 'ملاحظة مهنية' : 'Professional note'}</h3>
-                    <Notice tone={c.basis === 'evidence' ? 'sage' : 'bronze'}>{c.note[lang]}</Notice></div>
-                  <div className="sm:col-span-2 flex flex-wrap gap-3 items-center">
-                    <Btn to={`/book?for=${c.slug}`} className="w-full sm:w-auto">{t.book}</Btn>
-                    {c.fees ? <span className="text-sm"><span className="text-sage">{ar ? 'الرسوم: ' : 'Fees: '}</span>{c.fees[lang]}</span> : <span className="text-sm text-sage">{ar ? 'تُحدد الرسوم والمدة حسب الحالة.' : 'Fees and duration depend on the case.'}</span>}
-                  </div>
-                </div>
-              </div>
-            </Section>
-          ))}
-        </>
-      )}</Async>
-    </div>
+    <div className="fade"><Section>
+      <Heading as="h1" ar="الاستشارات" en="Consultations" className="mb-6 md:mb-8" />
+      <Async state={list}>{(items) => <Services items={items} />}</Async>
+    </Section></div>
   );
 }

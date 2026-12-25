@@ -1,17 +1,20 @@
 @import "tailwindcss";
 
-/* Design system — Direction B: Contemporary Geometric & Philosophical */
+/* Design system: midnight, lamp gold and white, from the academy's own marks (the gold logo and "علم مكنون").
+   Token names are older than the colours; the dashboard shares them. */
 @theme {
-  --color-ivory: #F6F2E9;
-  --color-charcoal: #242321;
-  --color-bronze: #A77C46;
-  --color-bronzedk: #7E5C31;
-  --color-sand: #D4BC91;
-  --color-sage: #64716C;
+  --color-ivory: #FFFFFF;     /* page and text on dark */
+  --color-charcoal: #121B33;  /* midnight: text, buttons, dark bands */
+  --color-bronze: #986616;    /* gold for lines, dots and large figures on white */
+  --color-bronzedk: #7A5412;  /* gold for text and links on white */
+  --color-sand: #CDD3DF;      /* hairlines and light bands */
+  --color-sage: #55607A;      /* secondary text */
+  --color-gold: #EBC06A;      /* accents on midnight only */
   --color-crimson: #A8070F;   /* SAWI logo red, use sparingly */
 
-  --font-display: "Cormorant Garamond", serif;
-  --font-ui: "Inter", sans-serif;
+  --font-display: "El Messiri", "IBM Plex Sans Arabic", sans-serif;
+  --font-wordmark: "Reem Kufi", "El Messiri", sans-serif;   /* the academy's name only: hard to read in small text */
+  --font-ui: "IBM Plex Sans Arabic", sans-serif;
   --font-ar: "IBM Plex Sans Arabic", sans-serif;
 }
 
@@ -19,23 +22,46 @@
 html { scroll-behavior: smooth; overflow-x: clip; font-size: clamp(16px, 13.5px + .2vw, 18px); }
 /* iPhones zoom into fields with text under 16px; keep them at 16px on touch screens */
 @media (pointer: coarse) { input, select, textarea { font-size: 16px; } }
-body { background: var(--color-ivory); color: var(--color-charcoal); }
-[dir="rtl"] body { font-family: var(--font-ar); }
-[dir="ltr"] body { font-family: var(--font-ui); }
+body { font-family: var(--font-ar); background: var(--color-ivory); color: var(--color-charcoal); }
 
-.h-display { font-family: var(--font-display); }
-[dir="rtl"] .h-display { font-family: var(--font-ar); font-weight: 500; }
-.en { font-family: var(--font-display); font-style: italic; }
+.h-display { font-family: var(--font-display); font-weight: 600; }
 
 .fade { animation: fade .6s ease both; }
 @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .fade { animation: none; } html { scroll-behavior: auto; } }
 
+/* A programme figure draws itself once, like a compass drawing */
+.draw * { animation: draw 1.6s ease-out backwards; }
+@keyframes draw { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .draw * { animation: none; } }
+
+/* Ring of the compass drawing behind the hero portrait: empty in the middle, so no line crosses the face */
+.halo { mask-image: radial-gradient(circle, transparent 38%, #000 52%); }
+@media (prefers-reduced-motion: no-preference) { .halo { animation: spin 240s linear infinite; } }
+@keyframes spin { to { rotate: 360deg; } }
+
 .grid-lines {
   background-image: linear-gradient(to right, rgb(167 124 70 / .09) 1px, transparent 1px);
   background-size: calc(100% / 12) 100%;
 }
+/* Same select arrow in every browser, on the correct side for each direction */
+#main select {
+  appearance: none; padding-inline-end: 2.75rem; background-repeat: no-repeat; background-size: 12px; background-position: right 1rem center;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%237A5412' stroke-width='1.5'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+}
+[dir="rtl"] #main select { background-position: left 1rem center; }
+
 :focus-visible { outline: 2px solid var(--color-bronze); outline-offset: 3px; }
 
+/* Pages: the open one is in the normal flow; the ones behind it wait at the scroll they were left at (see Pages in App.tsx).
+   Hidden with visibility, not display: that keeps their scroll, their decoded photos and their finished animations. */
+.page { background: var(--color-ivory); touch-action: pan-y pinch-zoom; }
+.past { position: fixed; inset: 0; padding-top: calc(5rem + 1px); overflow: hidden; visibility: hidden; }
+.shade { position: fixed; inset: 0; background: var(--color-charcoal); opacity: 0; display: none; }
+.swiping > .page:first-child { position: relative; z-index: 2; will-change: transform; box-shadow: 0 0 28px rgb(10 15 30 / .28); }
+.swiping > .page:first-child + .past { visibility: visible; z-index: 0; will-change: transform; }
+.swiping > .shade { display: block; z-index: 1; will-change: opacity; }
+@media (pointer: coarse) { html { overscroll-behavior-x: none; } }
+
 /* Photo and video viewer */
-dialog.viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; background: rgb(20 19 18 / .96); color: var(--color-ivory); }
+dialog.viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; background: rgb(10 15 30 / .97); color: var(--color-ivory); }

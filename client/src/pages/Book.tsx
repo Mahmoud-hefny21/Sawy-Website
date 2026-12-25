@@ -77,20 +77,20 @@ export default function Book() {
     } finally { setSending(false); }
   };
 
-  const choice = (on: boolean) => `min-h-12 px-4 flex items-center justify-center text-center border cursor-pointer transition-colors has-focus-visible:outline-2 has-focus-visible:outline-bronze ${on ? 'bg-charcoal text-ivory border-charcoal' : 'border-charcoal/30 hover:border-bronze'}`;
+  const choice = (on: boolean) => `min-h-12 px-4 rounded-lg flex items-center justify-center text-center border cursor-pointer transition-colors has-focus-visible:outline-2 has-focus-visible:outline-bronze ${on ? 'bg-charcoal text-ivory border-charcoal' : 'border-charcoal/30 hover:border-bronze'}`;
 
   if (done) {
     const text = ar ? `طلب حجز رقم ${done.id}: ${done.title}` : `Booking request ${done.id}: ${done.title}`;
     return (
       <Section>
-        <div ref={doneRef} tabIndex={-1} role="status" className="max-w-2xl border border-bronze p-6 sm:p-10 outline-none fade">
+        <div ref={doneRef} tabIndex={-1} role="status" className="max-w-2xl rounded-2xl bg-ivory border border-bronze p-6 sm:p-10 outline-none fade">
           <h1 className="h-display text-3xl sm:text-4xl">{ar ? 'وصلنا طلب الحجز' : 'We have your booking request'}</h1>
           <p className="mt-6 text-sage">{ar ? 'رقم الحجز' : 'Booking number'}</p>
           <p className="h-display text-5xl text-bronzedk tabular-nums">{num(done.id, lang)}</p>
           <p className="mt-4 text-lg">{done.title}</p>
           <p className="mt-4 leading-relaxed text-charcoal/80">{ar ? 'الحجز غير مؤكد بعد. سنتواصل معك على رقم هاتفك لتأكيد الموعد وخطوات الدفع.' : 'Your place is not confirmed yet. We will contact you on your phone number to confirm the date and payment.'}</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            {contact.whatsapp && <a href={waLink(contact.whatsapp, text)} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center min-h-12 px-6 bg-charcoal text-ivory text-sm hover:bg-bronzedk transition-colors">{ar ? 'تابع الحجز على واتساب' : 'Follow up on WhatsApp'}</a>}
+            {contact.whatsapp && <Btn href={waLink(contact.whatsapp, text)}>{ar ? 'تابع الحجز على واتساب' : 'Follow up on WhatsApp'}</Btn>}
             <Btn variant="outline" onClick={() => { setDone(undefined); setSlug(''); setV((x) => ({ ...x, message: '', preferredDate: '', preferredTime: '' })); }}>{ar ? 'حجز آخر' : 'Book something else'}</Btn>
           </div>
         </div>
@@ -101,7 +101,7 @@ export default function Book() {
   return (
     <div className="fade"><Section>
       <Heading as="h1" ar="الحجز والتسجيل" en="Booking & Registration" />
-      <div className="grid lg:grid-cols-12 gap-10 lg:gap-14">
+      <div className="grid lg:grid-cols-12 gap-6 lg:gap-14">
         <aside className="lg:col-span-4 lg:order-2">
           <p className="leading-relaxed text-charcoal/80">{tr(academy.bookingIntro)}</p>
           <div className="mt-8 hidden lg:block"><Steps stacked /></div>
@@ -115,7 +115,7 @@ export default function Book() {
             const kinds = ([['course', 'كورس', 'Course'], ['consultation', 'استشارة', 'Consultation'], ['event', 'فعالية', 'Event']] as const).filter(([k]) => all.some((o) => o.kind === k));
             const groups = [...new Set(list.map((o) => o.group))];
             return (
-              <form ref={formRef} noValidate onSubmit={(e) => submit(e, picked)} className="space-y-7 border border-sand/80 p-5 sm:p-8 md:p-10">
+              <form ref={formRef} noValidate onSubmit={(e) => submit(e, picked)} className="space-y-5 sm:border border-sand sm:p-8 rounded-2xl sm:bg-ivory">
                 {serverError && <div role="alert"><Notice tone="bronze">{serverError}</Notice></div>}
                 <fieldset>
                   <legend className="text-sm mb-2">{ar ? 'ماذا تريد أن تحجز؟' : 'What would you like to book?'}</legend>
@@ -167,7 +167,7 @@ export default function Book() {
                 <Field id="name" label={ar ? 'الاسم الكامل' : 'Full name'} required error={err.name}>
                   <input {...aria('name', err.name)} autoComplete="name" value={v.name} onChange={set('name')} className={inputCls(err.name)} />
                 </Field>
-                <div className="grid sm:grid-cols-2 gap-6">
+                <div className="grid sm:grid-cols-2 gap-5">
                   <Field id="phone" label={ar ? 'الهاتف أو واتساب' : 'Phone or WhatsApp'} required error={err.phone}>
                     <input {...aria('phone', err.phone)} type="tel" dir="ltr" autoComplete="tel" value={v.phone} onChange={set('phone')} className={inputCls(err.phone)} style={{ textAlign: ar ? 'right' : 'left' }} />
                   </Field>
@@ -176,7 +176,7 @@ export default function Book() {
                   </Field>
                 </div>
                 <Field id="message" label={ar ? 'ملاحظات (اختياري)' : 'Notes (optional)'}>
-                  <textarea {...aria('message')} rows={3} maxLength={5000} value={v.message} onChange={set('message')} className={inputCls()} />
+                  <textarea {...aria('message')} rows={2} maxLength={5000} value={v.message} onChange={set('message')} className={inputCls()} />
                 </Field>
                 {/* Honeypot for bots: hidden from people and screen readers */}
                 <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" value={v.website} onChange={set('website')} />

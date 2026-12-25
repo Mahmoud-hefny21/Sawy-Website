@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, ApiError, useApi } from '../lib/api';
-import { Link, useRouter } from '../lib/router';
+import { useRouter } from '../lib/router';
 import { useLang } from '../lib/i18n';
 import { useSettings } from '../lib/settings';
 import { waLink } from '../lib/media';
 import { aria, ErrMsg, Field, focusFirst, inputCls, isEmail, isPhone, sendError } from '../components/form';
-import { Btn, Geo, Heading, Notice, Section } from '../components/ui';
+import { Btn, Geo, Heading, Notice, Section, TextLink } from '../components/ui';
 
 const EMPTY = { name: '', email: '', phone: '', message: '', consent: false, website: '' };
 
@@ -13,10 +13,9 @@ export default function Contact() {
   const { lang, t, ar, tr } = useLang();
   const SITE = useSettings().settings.contact;
   const rows = ([
-    [ar ? 'واتساب' : 'WhatsApp', SITE.whatsapp, SITE.whatsapp && waLink(SITE.whatsapp)],
-    [ar ? 'الهاتف' : 'Phone', SITE.phone, SITE.phone && `tel:${SITE.phone.replace(/\s/g, '')}`],
-    [ar ? 'البريد الإلكتروني' : 'Email', SITE.email, SITE.email && `mailto:${SITE.email}`],
-    [ar ? 'الموقع' : 'Location', tr(SITE.location), null],
+    [ar ? 'واتساب' : 'WhatsApp', SITE.whatsapp, SITE.whatsapp && waLink(SITE.whatsapp), 'M4 20l1.3-3.9A8 8 0 1 1 8.2 19zM9 8.6c0 3.500 2.900 6.400 6.400 6.400v-2l-2-.8-1 1a5.500 5.500 0 0 1-1.600-1.600l1-1-.8-2z'],
+    [ar ? 'الهاتف' : 'Phone', SITE.phone, SITE.phone && `tel:${SITE.phone.replace(/\s/g, '')}`, 'M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1z'],
+    [ar ? 'البريد الإلكتروني' : 'Email', SITE.email, SITE.email && `mailto:${SITE.email}`, 'M4 6h16v12H4zM4 7l8 6 8-6'],
   ] as const).filter(([, v]) => v);
   const { loc } = useRouter();
   const initialTopic = loc.search.get('topic') ?? 'general';
@@ -66,30 +65,32 @@ export default function Contact() {
 
   return (
     <div className="fade"><Section>
-      <div className="grid lg:grid-cols-12 gap-12">
+      <div className="grid lg:grid-cols-12 gap-8 lg:gap-14">
         <div className="lg:col-span-5">
-          <Heading as="h1" ar="تواصل" en="Contact" />
-          <p className="-mt-2 leading-relaxed text-charcoal/80">{ar ? 'للاستفسارات العامة وطلب الكتب والتعاون البحثي.' : 'For general questions, book orders and research collaboration.'}</p>
-          <p className="mt-3"><Link to="/book" className="text-bronzedk border-b border-bronze/50 py-1">{ar ? 'لحجز كورس أو استشارة، انتقل إلى صفحة الحجز' : 'To book a course or a consultation, use the booking page'}</Link></p>
-          <dl className="mt-8 border-t border-sand">
-            {rows.map(([label, value, href]) => (
-              <div key={label} className="flex justify-between gap-4 py-4 border-b border-sand"><dt className="text-sage">{label}</dt>
-                <dd>{href ? <a dir="ltr" href={href} className="hover:text-bronzedk">{value}</a> : value}</dd></div>
+          <Heading as="h1" ar="تواصل" en="Contact" className="mb-4 md:mb-6" />
+          <p className="leading-relaxed text-charcoal/80">{ar ? 'للاستفسارات العامة وطلب الكتب والتعاون البحثي.' : 'For general questions, book orders and research collaboration.'}</p>
+          <ul className="mt-5 grid grid-cols-2 gap-3">
+            {rows.map(([label, value, href, icon]) => (
+              <li key={label}><a href={href || undefined} className="block h-full p-4 rounded-2xl bg-ivory border border-sand hover:border-bronze transition-colors">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="text-bronzedk"><path d={icon} /></svg>
+                <span className="block mt-3 font-medium">{label}</span>
+                <span dir="ltr" className="block mt-0.5 text-[13px] sm:text-sm text-sage rtl:text-right wrap-anywhere">{value}</span>
+              </a></li>
             ))}
-          </dl>
-          {SITE.whatsapp && <a href={waLink(SITE.whatsapp)} target="_blank" rel="noreferrer" className="mt-6 inline-flex items-center justify-center min-h-12 px-6 border border-charcoal/40 text-sm hover:border-bronze hover:text-bronzedk transition-colors">{t.whatsapp}</a>}
+          </ul>
+          <p className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-1">{SITE.location && <span className="text-sage">{tr(SITE.location)}</span>}<TextLink to="/book">{ar ? 'احجز كورس أو استشارة' : 'Book a course or a consultation'}</TextLink></p>
         </div>
 
         <div className="lg:col-span-7">
           {status === 'sent' ? (
-            <div className="border border-bronze p-6 sm:p-10 fade" role="status">
+            <div className="rounded-2xl bg-ivory border border-bronze p-6 sm:p-10 fade" role="status">
               <Geo className="w-16 text-bronze" />
               <h2 className="h-display text-3xl mt-6">{ar ? 'تم استلام رسالتك' : 'Your message has been received'}</h2>
               <p className="mt-4 leading-relaxed">{ar ? 'سنرد عليك على البريد الإلكتروني الذي أدخلته.' : 'We will reply to the email address you entered.'}</p>
               <Btn className="mt-8" variant="outline" onClick={() => { setStatus('idle'); setV({ ...EMPTY, topic: 'general' }); setErr({}); }}>{ar ? 'رسالة جديدة' : 'New message'}</Btn>
             </div>
           ) : (
-            <form ref={formRef} noValidate onSubmit={submit} className="space-y-6 border border-sand/80 p-5 sm:p-8 md:p-10 bg-ivory">
+            <form ref={formRef} noValidate onSubmit={submit} className="space-y-5 sm:border border-sand sm:p-8 rounded-2xl sm:bg-ivory">
               {serverError && <div role="alert"><Notice tone="bronze">{serverError}</Notice></div>}
               {!!products.data?.length && (
                 <Field id="topic" label={ar ? 'الموضوع' : 'Topic'} error={err.topic}>
@@ -112,7 +113,7 @@ export default function Contact() {
                 </Field>
               </div>
               <Field id="message" label={ar ? 'الرسالة' : 'Message'} required error={err.message}>
-                <textarea {...aria('message', err.message)} rows={5} value={v.message} onChange={set('message')} className={inputCls(err.message)} />
+                <textarea {...aria('message', err.message)} rows={3} value={v.message} onChange={set('message')} className={inputCls(err.message)} />
               </Field>
               {/* Honeypot for bots — hidden from people and screen readers */}
               <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" value={v.website} onChange={set('website')} />
