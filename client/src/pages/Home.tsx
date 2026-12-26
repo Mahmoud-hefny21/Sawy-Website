@@ -49,12 +49,13 @@ export default function Home() {
   return (
     <>
       {/* Exactly the first screen on every device: the photo takes whatever height the text and buttons leave */}
-      <section className="relative isolate overflow-hidden bg-charcoal text-ivory min-h-[calc(100svh-5rem-1px)] flex flex-col lg:grid lg:grid-cols-[1fr_1.15fr]">
+      <section className="relative isolate overflow-hidden bg-charcoal text-ivory min-h-[calc(100svh-var(--bar)-1px)] flex flex-col lg:grid lg:grid-cols-[1fr_1.15fr]">
         {/* Black in the portrait turns into the midnight ground ("lighten"), so it needs no frame. No transform or z-index on its parents: they would stop the blending */}
         <div className="relative flex-[99_1_0%] min-h-26 max-lg:max-h-[118vw] lg:order-2">
           <div className="absolute inset-0 flex justify-center">
             <div className="relative h-full aspect-[912/1280]">
               <span className="absolute left-1/2 top-[38%] w-[150%] -translate-1/2 pointer-events-none"><Geo className="halo w-full text-gold/70" /></span>
+              <span className="absolute -inset-x-full top-0 h-1/5 bg-linear-to-b from-charcoal to-transparent" />
               <Img src={PORTRAIT} eager alt={t.name} sizes="(min-width: 1024px) 45vw, 80vw" className="relative w-full h-full object-cover mix-blend-lighten" />
             </div>
           </div>

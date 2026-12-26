@@ -27,9 +27,9 @@ function Header() {
   return (
     <>
     <header className="sticky top-0 z-40 bg-ivory/95 backdrop-blur border-b border-sand/60">
-      <div className="max-w-[78rem] mx-auto px-4 sm:px-8 xl:px-12 h-20 flex items-center justify-between gap-2 sm:gap-4">
+      <div className="max-w-[78rem] mx-auto px-4 sm:px-8 xl:px-12 h-(--bar) flex items-center justify-between gap-2 sm:gap-4">
         <Link to="/" className="flex items-center gap-2 sm:gap-3 shrink-0" aria-label={name}>
-          <img src="https://res.cloudinary.com/dksecydgj/image/upload/f_auto,q_auto,w_240/elsawy/brand/logo-mark.png" alt="" width="60" height="52" className="h-12 sm:h-[52px] w-auto shrink-0 object-contain" />
+          <img src="https://res.cloudinary.com/dksecydgj/image/upload/f_auto,q_auto,w_240/elsawy/brand/logo-mark.png" alt="" width="60" height="52" className="h-10 sm:h-[52px] w-auto shrink-0 object-contain" />
           <span className="font-wordmark font-medium text-base min-[360px]:text-lg sm:text-xl whitespace-nowrap">{name}</span>
         </Link>
         <nav className="hidden lg:flex items-center gap-5 xl:gap-8 text-[15px]" aria-label={ar ? 'القائمة الرئيسية' : 'Main'}>
@@ -58,7 +58,7 @@ function Header() {
 
       {/* Rendered outside <header>: its backdrop-filter would otherwise trap this fixed panel */}
       {open && (
-        <div id="mnav" className="lg:hidden fixed inset-x-0 top-20 bottom-0 z-30 bg-ivory overflow-y-auto fade">
+        <div id="mnav" className="lg:hidden fixed inset-x-0 top-(--bar) bottom-0 z-30 bg-ivory overflow-y-auto fade">
           <Geo className="absolute -bottom-24 -end-24 w-80 text-bronze/15 pointer-events-none" />
           <nav className="relative px-5 sm:px-8 py-6 max-w-2xl" aria-label={ar ? 'القائمة' : 'Menu'}>
             <ul className="divide-y divide-sand/70 border-y border-sand/70">
@@ -162,10 +162,10 @@ export function Layout({ children }: { children: ReactNode }) {
   );
 }
 
-/** What moves with each page. Fills the screen under the header (5rem and its line). */
+/** What moves with each page. Fills the screen under the header (--bar and its line). */
 export function PageFrame({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-[calc(100svh-5rem-1px)] flex flex-col">
+    <div className="min-h-[calc(100svh-var(--bar)-1px)] flex flex-col">
       <DrNav />
       <main id="main" tabIndex={-1} className="relative isolate overflow-clip flex-1 outline-none">
         {/* The same compass drawing, faint, in the corner of every page */}

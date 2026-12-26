@@ -18,6 +18,10 @@
   --font-ar: "IBM Plex Sans Arabic", sans-serif;
 }
 
+/* Height of the top bar; the first screen, the phone menu and the pages behind all start under it */
+:root { --bar: 3.5rem; }
+@media (width >= 40rem) { :root { --bar: 5rem; } }
+
 /* Fits every screen by itself: base size grows gently on large monitors (16px → 18px), and nothing can push the page sideways */
 html { scroll-behavior: smooth; overflow-x: clip; font-size: clamp(16px, 13.5px + .2vw, 18px); }
 /* iPhones zoom into fields with text under 16px; keep them at 16px on touch screens */
@@ -57,7 +61,7 @@ body { font-family: var(--font-ar); background: var(--color-ivory); color: var(-
    Hidden with visibility, not display: that keeps their scroll, their decoded photos and their finished animations. */
 .page { background: var(--color-ivory); }
 .page, body > #root > header { touch-action: pan-y pinch-zoom; }
-.past { position: fixed; inset: 0; padding-top: calc(5rem + 1px); overflow: hidden; visibility: hidden; }
+.past { position: fixed; inset: 0; padding-top: calc(var(--bar) + 1px); overflow: hidden; visibility: hidden; }
 .shade { position: fixed; inset: 0; background: var(--color-charcoal); opacity: 0; display: none; }
 .swiping > .page:first-child { position: relative; z-index: 2; will-change: transform; box-shadow: 0 0 28px rgb(10 15 30 / .28); }
 .swiping > .page:first-child + .past { visibility: visible; z-index: 0; will-change: transform; }
